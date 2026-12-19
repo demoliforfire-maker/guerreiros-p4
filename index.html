@@ -32,15 +32,27 @@ main{max-width:1180px;margin:auto;padding:14px;overflow-x:clip} /* o deslize de 
 .capa img{width:72px;height:72px}
 .capa h1{font-size:clamp(1.5rem,6vw,2.3rem);margin:0}
 .sub{color:var(--txt2)}
-.niveis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin-bottom:14px}
-.niveis button{padding:8px 6px}
-.niveis small{display:block;color:var(--txt2);font-size:.8rem}
 [aria-pressed=true]{border-color:var(--lj);background:#fdeee6}
 .modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px}
 .modo{text-align:left;border-radius:24px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
 .modo b{font:900 1.2rem/1.2 Montserrat,system-ui,sans-serif}
 .modo span{color:var(--txt2)}
 .modo .rec{font-size:.9rem;color:var(--vinho);font-weight:700}
+.modo.feito{border-color:var(--verde)}.modo.feito .rec{color:var(--verde)}
+.modo.destaque.feito .rec{color:#fff}
+.jogador{font-weight:700;margin:0 0 6px}
+.final{background:var(--azul);color:#fff;border-radius:24px;padding:16px 18px;margin:6px 0 12px;display:grid;gap:6px}
+.final h2{margin:0}.final p{margin:0}.final button{justify-self:start;margin-top:6px;color:var(--txt)}
+.feito-msg{font:900 1.6rem/1.2 Montserrat,system-ui,sans-serif;color:var(--verde);margin:.3em 0}
+.extras{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.extras .qr-cartao{margin-top:0;flex:1 1 300px;width:auto}
+#ir-ranking{flex:1 1 200px;font-weight:800;border-radius:24px}
+#nome-campo{width:100%;min-height:52px;font:inherit;font-size:1.2rem;padding:10px 14px;border:2px solid var(--borda);border-radius:16px}
+.ranking{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.ranking li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:2px solid var(--borda);border-radius:16px;padding:8px 12px}
+.ranking li.eu{border-color:var(--lj);background:#fdeee6}
+.ranking .pos{font:900 1.2rem Montserrat,system-ui,sans-serif}
+.ranking b{overflow-wrap:anywhere}.ranking small{display:block;color:var(--txt2);font-size:.82rem}
+.ranking .tot{font:900 1.4rem Montserrat,system-ui,sans-serif;color:var(--lj)}
 .modo.destaque{grid-column:1/-1;background:var(--lj);border-color:var(--lj);color:#fff}
 .modo.destaque b{font-size:1.5rem}
 .modo.destaque span{color:#fff;font-size:1.2rem;font-weight:700}
@@ -127,7 +139,7 @@ header{view-transition-name:topo}
 @media (prefers-reduced-motion:no-preference){
   button{transition:transform .15s ease,border-color .2s}
   button:active:not(:disabled){transform:scale(.97)}
-  @media (hover:hover){.modo:hover,.op:not(:disabled):hover,.peca:hover,.niveis button:hover,.acoes button:hover{transform:translateY(-2px);border-color:var(--lj)}}
+  @media (hover:hover){.modo:hover,.op:not(:disabled):hover,.peca:hover,.acoes button:hover,#ir-ranking:hover{transform:translateY(-2px);border-color:var(--lj)}}
   .peca.treme,.op.errada{animation:treme .35s}
   .op.certa{animation:pulso .5s ease-out}
   .encaixe{animation:encaixe .45s cubic-bezier(.34,1.56,.64,1);transform-box:fill-box;transform-origin:center}
@@ -168,9 +180,10 @@ header{view-transition-name:topo}
 </header>
 <main id="app"></main>
 <dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<dialog id="conf" aria-labelledby="conft"></dialog>
 <dialog id="sair" aria-labelledby="sairt">
   <h1 id="sairt">Sair do jogo?</h1>
-  <p>Seu progresso nesta rodada será perdido.</p>
+  <p id="sair-texto">Seu progresso nesta rodada será perdido.</p>
   <div class="acoes"><button class="btn-p" autofocus onclick="sair.close('')">Continuar jogando</button><button onclick="sair.close('sair')">Sair</button></div>
 </dialog>
 <script>
@@ -242,10 +255,7 @@ const MEDIDA = {
   d2: ['Quantos cm entre o emblema do Campo e o emblema do globo?', '1 cm', '2 cm', '5,5 cm'],
   divisa: ['Quantos cm entre o emblema do globo e a divisa de classe?', '1 cm', '2 cm', '4,6 cm'],
 };
-const NIVEIS = {
-  amigo: {nome:'Amigo', n:4, t:15}, pesquisador: {nome:'Pesquisador', n:6, t:12},
-  guia: {nome:'Guia', n:8, t:10}, todas: {nome:'Todas as peças', n:11, t:25},
-};
+const NV = {n:6, t:12}; // nível fixo da Memória, igual para todos (ranking justo)
 
 // Banco do quiz: foco em ONDE vai cada coisa. o[0] é a certa. Texto só do caderno (conteudo-p4.txt).
 // "O que vai aqui?": peça, pergunta, erradas (o lugar aparece marcado no uniforme)
@@ -292,11 +302,10 @@ const LACUNAS = [
 ];
 
 const $ = s => document.querySelector(s);
-const app = $('#app'), dlg = $('#dlg'), sair = $('#sair');
+const app = $('#app'), dlg = $('#dlg'), sair = $('#sair'), conf = $('#conf');
 const embaralhar = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Sem acesso ao armazenamento (janela protegida), guarda só enquanto a página está aberta.
 const LS = (() => { try { localStorage.setItem('p4-t', '1'); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; } })();
-let nivel = LS.getItem('p4-nivel') || 'amigo';
 let relogio, partida = false; // partida = jogo em andamento (Voltar pergunta antes de sair)
 function tela(html) {
   clearInterval(relogio);
@@ -337,20 +346,67 @@ function placar(pct) {
   const t0 = performance.now();
   const passo = t => { const k = Math.min(1, (t - t0) / 800); if (el.isConnected) { el.textContent = Math.round(pct * (1 - (1 - k) ** 3)) + '%'; if (k < 1) requestAnimationFrame(passo); } };
   requestAnimationFrame(passo);
-  if (pct === 100) {
-    const c = Object.assign(document.createElement('div'), {id:'confete'});
-    c.innerHTML = Array.from({length:40}, () => `<i style="left:${Math.random() * 100}%;background:${['#d95b25', '#02427f', '#a82334', '#f5c400', '#1d7a43'][Math.random() * 5 | 0]};animation-duration:${1.6 + Math.random() * 1.4}s;animation-delay:${Math.random() * .5}s"></i>`).join('');
-    document.body.append(c); setTimeout(() => c.remove(), 3600);
-  }
+  if (pct === 100) confete();
+}
+function confete() {
+  if (!ANIMA) return;
+  const c = Object.assign(document.createElement('div'), {id:'confete'});
+  c.innerHTML = Array.from({length:40}, () => `<i style="left:${Math.random() * 100}%;background:${['#d95b25', '#02427f', '#a82334', '#f5c400', '#1d7a43'][Math.random() * 5 | 0]};animation-duration:${1.6 + Math.random() * 1.4}s;animation-delay:${Math.random() * .5}s"></i>`).join('');
+  document.body.append(c); setTimeout(() => c.remove(), 3600);
 }
 
-// Recordes em % por chave (modo-nível)
-const recordes = () => JSON.parse(LS.getItem('p4-rec') || '{}');
+// Recorde do Modo TV ('ache-tv'); os recordes antigos por nível em 'p4-rec' ficam lá, ignorados
+const ler = (k, d) => { try { return JSON.parse(LS.getItem(k)) ?? d; } catch { return d; } };
+const gravar = (k, v) => LS.setItem(k, JSON.stringify(v));
+const recordes = () => ler('p4-rec', {});
 function salvarRecorde(chave, pct) {
   const r = recordes(), novo = pct > (r[chave] ?? -1);
   if (novo) { r[chave] = pct; LS.setItem('p4-rec', JSON.stringify(r)); }
   return novo;
 }
+
+// Jogador e ranking, guardados no aparelho. Uma tentativa por minigame; sair no meio ou recarregar fecha o minigame.
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let jog = ler('p4-jogador', null); // {id, nome, feitos:{modo:{pct, ms}}, and:{m, pct, t0} | null}
+const salvarJog = () => gravar('p4-jogador', jog);
+const feito = m => jog?.feitos?.[m];
+const total = j => Object.values(j.feitos).reduce((s, f) => s + f.pct, 0);
+const ranking = () => ler('p4-ranking', []).sort((a, b) => b.total - a.total || a.ms - b.ms);
+function iniciar(m) { jog.and = {m, pct:0, t0:Date.now()}; salvarJog(); }
+function progresso(p) { if (!tv && jog?.and) { jog.and.pct = Math.round(p); salvarJog(); } }
+function concluir(m, pct) {
+  if (!jog || feito(m)) return;
+  jog.feitos[m] = {pct, ms:Date.now() - (jog.and?.t0 ?? Date.now())}; jog.and = null; salvarJog();
+  const lista = ler('p4-ranking', []);
+  if (Object.keys(MODOS).every(feito) && !lista.some(r => r.id === jog.id)) {
+    lista.push({id:jog.id, nome:jog.nome, total:total(jog), ms:Object.values(jog.feitos).reduce((s, f) => s + f.ms, 0), pcts:Object.fromEntries(Object.entries(jog.feitos).map(([k, f]) => [k, f.pct]))});
+    gravar('p4-ranking', lista);
+  }
+}
+function confirmar(titulo, texto, sim, fn) {
+  conf.innerHTML = `<h1 id="conft">${titulo}</h1><p>${texto}</p><div class="acoes"><button class="btn-p" id="conf-nao">Cancelar</button><button id="conf-sim">${sim}</button></div>`;
+  conf.showModal(); $('#conf-nao').focus();
+  $('#conf-nao').onclick = () => conf.close();
+  $('#conf-sim').onclick = () => { conf.close(); fn(); };
+}
+// Sem <form>: a moldura protegida do celular bloqueia formulários
+function pedirNome(depois) {
+  conf.innerHTML = `<h1 id="conft">Qual é o seu nome?</h1><p class="sub">Ele vai aparecer no ranking deste aparelho.</p>
+    <input id="nome-campo" maxlength="20" autocomplete="off" enterkeyhint="go" aria-labelledby="conft">
+    <p class="msg ruim" id="nome-msg" role="status"></p>
+    <div class="acoes"><button id="nome-cancelar">Cancelar</button><button class="btn-p" id="nome-ok">Começar</button></div>`;
+  conf.showModal(); $('#nome-campo').focus();
+  const ok = () => {
+    const nome = $('#nome-campo').value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!nome) { $('#nome-msg').textContent = 'Escreva seu nome para começar.'; $('#nome-campo').focus(); return; }
+    jog = {id:Date.now().toString(36) + Math.random().toString(36).slice(2), nome, feitos:{}, and:null}; salvarJog();
+    conf.close(); depois();
+  };
+  $('#nome-ok').onclick = ok;
+  $('#nome-campo').onkeydown = ev => { if (ev.key === 'Enter') ok(); };
+  $('#nome-cancelar').onclick = () => conf.close();
+}
+const comNome = fn => jog ? fn() : pedirNome(fn);
 
 // Som: WebAudio criado no primeiro uso (sempre depois de um toque)
 let som = LS.getItem('p4-som') !== '0', ac;
@@ -380,7 +436,13 @@ function rota() {
   const [modo, jogo] = (atual.slice(1) || 'hub').split('-');
   partida = false; tv = jogo === 'tv';
   if (modo === 'celular') return telaQR();
+  if (modo === 'ranking') return telaRanking();
   if (!MODOS[modo]) return hub();
+  if (jogo && !tv && (!jog || feito(modo))) { // uma tentativa só: o endereço do jogo vira o da explicação
+    atual = '#' + modo; if (temHist) H(() => history.replaceState(null, '', atual));
+    return explicar(modo);
+  }
+  if (jogo && !tv) iniciar(modo);
   jogo ? MODOS[modo].jogar() : explicar(modo);
 }
 function sairDaTela() {
@@ -389,12 +451,19 @@ function sairDaTela() {
   const [modo, jogo] = atual.slice(1).split('-');
   atual = jogo ? '#' + modo : '#hub'; if (temHist) H(() => history.replaceState(null, '', atual)); trocar(rota, 'volta');
 }
-$('#voltar').onclick = () => partida ? sair.showModal() : sairDaTela();
-sair.onclose = () => { if (sair.returnValue === 'sair') sairDaTela(); sair.returnValue = ''; };
+function perguntarSair() {
+  $('#sair-texto').textContent = !tv && jog?.and ? 'Se sair agora, este minigame termina e vale a pontuação até aqui.' : 'Seu progresso nesta rodada será perdido.';
+  if (!sair.open) sair.showModal();
+}
+$('#voltar').onclick = () => partida ? perguntarSair() : sairDaTela();
+sair.onclose = () => {
+  if (sair.returnValue === 'sair') { if (!tv && jog?.and) concluir(jog.and.m, jog.and.pct); sairDaTela(); }
+  sair.returnValue = '';
+};
 let hashAtual = atual;
 addEventListener('popstate', () => {
   // Voltar do navegador no meio da partida: desfaz a volta e pergunta
-  if (partida) { H(() => history.pushState({app:1}, '', hashAtual)); if (!sair.open) sair.showModal(); return; }
+  if (partida) { H(() => history.pushState({app:1}, '', hashAtual)); perguntarSair(); return; }
   H(() => { atual = location.hash; }); trocar(rota, 'volta');
 });
 const marcarHash = () => { hashAtual = atual; };
@@ -419,50 +488,65 @@ const pecasSvg = ids => ids.map(id => svgImg(id)).join('');
 // Hub e telas de explicação
 const ehToque = matchMedia('(pointer: coarse)').matches, toque = () => ehToque; // lido uma vez: o aparelho não muda no meio do jogo
 const MODOS = {
-  memoria: {nome:'Memória do Uniforme', resumo:'Decore o uniforme e monte de novo.', niveis:['amigo', 'pesquisador', 'guia', 'todas'], jogar:() => memoria(),
+  memoria: {nome:'Memória do Uniforme', resumo:'Decore o uniforme e monte de novo.', jogar:() => memoria(),
     oque:'Um desafio de memória com o uniforme do RUD.', objetivo:'Lembrar onde vai cada peça e montar o uniforme certinho.',
     passos:t => [['👀', 'Olhe o uniforme montado e decore onde está cada peça. O tempo é curto!'],
       ['🧩', t ? 'As peças somem. Toque na peça e depois no lugar dela no uniforme.' : 'As peças somem. Clique na peça e depois no lugar dela, ou arraste.'],
-      ['📏', 'Nas mangas, responda a medida em cm.'], ['🏆', 'Acerte de primeira para fazer 100% e bater seu recorde.']]},
+      ['📏', 'Nas mangas, responda a medida em cm.'], ['🏆', 'Acerte de primeira para fazer 100%. Você só tem uma chance!']]},
   quiz: {nome:'Quiz: onde vai?', resumo:'10 perguntas sobre onde vai cada peça e emblema.', jogar:() => quiz(),
     oque:'10 perguntas sobre o uniforme do RUD.', objetivo:'Saber onde vai cada peça, cada emblema e cada medida.',
     passos:t => [['🖼️', 'Veja a imagem e leia a pergunta.'], ['👆', `${t ? 'Toque' : 'Clique'} na resposta certa.`],
-      ['💡', 'Leia a explicação: é assim que você aprende.'], ['🏆', 'No fim, veja seu placar e tente bater o recorde.']]},
-  ache: {nome:'Ache o erro', resumo:'Tem peça no lugar errado. Você acha?', niveis:['amigo', 'pesquisador', 'guia'], jogar:() => ache(),
+      ['💡', 'Leia a explicação: é assim que você aprende.'], ['🏆', 'No fim, veja sua pontuação. Você só tem uma chance!']]},
+  ache: {nome:'Ache o erro', resumo:'Tem peça no lugar errado. Você acha?', jogar:() => ache(),
     oque:'O uniforme está montado, mas alguém trocou peças de lugar.', objetivo:'Achar todas as peças fora do lugar.',
     passos:t => [['🔎', 'Olhe o uniforme com atenção.'], ['👆', `${t ? 'Toque' : 'Clique'} na peça que está no lugar errado.`],
       ['✅', 'Veja em verde onde ela deveria estar.'], ['🏆', 'São 5 rodadas. Erre o mínimo!']]},
   voto: {nome:'Bônus: Voto e Lei', resumo:'Complete o Voto e a Lei do Desbravador.', jogar:() => voto(),
     oque:'Você já sabe o Voto e a Lei de cor? Prove!', objetivo:'Completar as 9 frases sem errar.',
-    passos:t => [['📖', 'Leia a frase.'], ['👆', `${t ? 'Toque' : 'Clique'} na palavra que falta.`], ['🏆', 'São 9 frases. Bata seu recorde!']]},
+    passos:t => [['📖', 'Leia a frase.'], ['👆', `${t ? 'Toque' : 'Clique'} na palavra que falta.`], ['🏆', 'São 9 frases. Você só tem uma chance!']]},
 };
-let tv = false; // Ache o erro na TV da igreja (#ache-tv), com recorde próprio
-const chaveRec = m => m === 'ache' && tv ? 'ache-tv' : MODOS[m].niveis ? `${m}-${nivel}` : m;
-const textoRec = m => { const r = recordes()[chaveRec(m)]; return r != null ? `Seu recorde${MODOS[m].niveis ? ` (${NIVEIS[nivel].nome})` : ''}: ${r}%` : 'Sem recorde ainda'; };
+let tv = false; // Ache o erro na TV da igreja (#ache-tv): livre, fora do ranking, com recorde próprio
+const textoFeito = m => feito(m) ? `✓ Feito: ${feito(m).pct}%` : 'Uma chance só';
 
 function hub() {
+  const fim4 = jog && Object.keys(MODOS).every(feito), pos = fim4 ? ranking().findIndex(r => r.id === jog.id) + 1 : 0;
   tela(`<div class="capa"><img src="data:image/webp;base64,UklGRtAdAABXRUJQVlA4WAoAAAAQAAAAAwEAAwEAQUxQSJwEAAABCmq0thmSpGj32LZtz6xt27Zt27Zt27bt7R3bnqmOVasqvjd2f/Ub3xcRE8Ba/0dg2/QfQP4jTPG3czl3jr6O430a3zHy8u7yKSVj3G2X+Qe3i7r2v6d/VYuo4mZVybvTV6isihVHzP2X9qjcdpmKuF3lTO+PGJ7uZ1w7uBLty3wlrX0lBl87w6uL2BHLUlpw97gK7vKVtgrG3b3Ap2UjYqbuVymltOzx9QoduX2mctzekaaPL0sppa/qxgyv/EdKmVe2KmlT5qtoLNnqlYz/1ytd1K6b+ZeU0huvpSobU4WZdeOm+YSKalYZM812eGZxdugzO1isDDrvJ5/FSouQZjs+v8hn+aLn1eJi2MW/+pz8lRoNLXZ7YZHP2UW6W4sIyBt1eZnPcbtciV2rvV5Z4gNor2gr2ArHXT3eB3O8jStErM2+ry/3QV3OfduAVbzqDZN8gO2GVYtxanfw2yt9oO3tgxWi0jVvnuyDzpu1FJ0Oh39Y7oPPDw/vAIyufccUL+QUZSkmXY/6qNwLyo+sKxx11rtzuheXup4h0eO4z5LQVAOh7sb3zvSCz9SNKV+vE7/w4uuJFK3epg/O9RDOfZD15HrSA0m5vkTC5PoUCav1X63/av1X67/a1XyGBOX6AAmT6yUkXpTrfiQo11VIqFwnIaFy7YEE5doACco1dBEOi4bK1W4yDlS5Cr/FQU0uPoODUvBLcVDJ9sHBJFtjBQq6hmQdZ6Awo6NkBV+goAWS8U4UlKIfgcIRsq21AgM12VpNw8BayZb3BgbMk43nY3A+hd88gwBVuvazEbD20uW/gQDzpeNZCNCJv3ZGPq4tX+My+ayxfLxHvnsI4B7yEYGOc6RjRwTyn5XO8hHgIdIpIew+XzbtjkHB87I9rxhwP9n2I4gdZko2kyjwfsnoYNxcMsWh8Q9y/dAYB54rlxHI/gulYn8kCp6S6ukCJLhFuUw0B2X9r2SiYsGjZDKC2WaiREY0eJFERjh7zZbHiAdvkucmAjpogTQ2CBHeJg0dpLZAFhuECW+ThQ7UfvMkUaLCqyRRwtplmhzWBReeKgcdsM1+lOJHQ4a7SaGEtuRVGbQEG45bLIGOI7pXSaCEt/Uv4WNrfLhjeeioDuDCh0KnhhC7Tw4b1WG8T9iMIBc9FDIlSuxcFi5T4rztylDZtkT66lAZoW78cZi0MVYcOitEOpRo77kyPLYn8b4mPHSAN3gtNKaIsftvYdHuxHzteSFROtT3yYSD5nA/Kxx0wBfdEQolcqz/fBieV2Lf+oMQGB363b7NPe1G/Af8mmu/DmAMjhifW+Pp4nD01FyaNpqxuIbljq3BeEwTc8XWYEyOGp8b45VxOeynXNBhjM1+X2af0cVnp3ez7d1OjNEWT2XXUy0Yp/Vuzqab6zFWC09bkS16mjFid52THdzVxe1qP2WDGmO364s1Z3TxW/fyTM3Q6roo3n16TdBcLA/7sPqoLp6bXF1ePTR1Ub3DH9XBHVxs93iiataD8V102MzKzWSRi/IBz1bGBjDWiw+Z+m96SDEjvueD5T7xQXNxn7/9j4n5Lvqb09X6/39iVlA4IA4ZAACwbwCdASoEAQQBPmEukkckIqGhJ7P5iIAMCU3cLiV98RSzV/Cfk97Ntb/uf5H/sHum6murvOF8r/T/+J913wq9Rv6H/3nuAfqx/x/8N1mPMF+vn7I+7f/tP2Z90v7U+wB/ZP8v6YXsP/ur7Av7aemz+8fwh/2L/h/uR8Cn7N//v2AP//rx/bB/j/yj9F/I16a9tOX69J91Py399/bD+1/tx97/5//g+E/AF9j/4f8uODmAD+gf0j/Q/m//e/TQ/tvQ77N/7P3AP1Y/0/5vf23np/wn+5/2/9z+AT+S/27/lf3P8rvlC/8v876Ofqj9lfgP/mf9o/5/9//ev41/ZT+8Hs5/tUUeIx0oIAS2C6rwyWIzg1Vqhpp+Bee4GRYCJCfSxRjGOCWXVeGSRcsASHTtHy/9CprhyvP2jhOFXY+Xj4tGgLLH0j+eulx3et6iCfAj+vJkONl/2aK2C6qXZOjPdm1eHdljwif4npq6neXy8xqjj+AhXI2/0XyfXyYxmVf0+1pyY/iBoff75SQFukV2H2Py2C6vMzsGdOHrI5tY+j7P0YxcJodjeWbj0sGG0SthWum8g8UbW7M3qLPJAOBtWIZkIrxchOGSy7n5vcKHuv+Dgwp6UZT9RBwLqQrGkADD3Q6DHRE7fYKxdHnBdV4wFOAixwcll9iG8xsY7aWIpq7aid490UqvfELjbHgSKTgi6MqsoSWmVvQAlsGTDYffG9G/4VASyzQbeWj43e9809T8HHi2/DFYHFmgID2RB4RrenqyVzpSGZ8l6axwSr3AJ9y+YFYUFESpYfVh0XzsWow7IIW+I8sdmajuDEekSFYQ732hlUjjus5w9WsDHSgWaQMapjWzVYCMaFMKMgOR/mg281ntv9HH0xv5I+bH6jTr0xeIkt1UHvP5FuxisnqYjHWovRvZgb+6F+McIhGteqmA9XqqPW72nM5wEHmP5HcroB5Jb+Pyu3IkHY63/sX9DbwyWWfZrPM6Qt7cES4xb2OTWUaXDCd8joNAirS3uLx5AeVGelBACOSoGaqvt6vAwdGqMRVgnRpopD9Bvq4WxZafr631FGqwbsLxpaHCikxyWwXVeF9M/jNf20JhZCZHrbrds3enNZiSxdWUiDdmpbcL8RjpQQAZGo/J0NXhNSfj1iGGJTcgflSmTAQAlsF0oZZ9VR1mrff+RLYLqvDJZdV4ZLLoQAD+/3dgCIyW4GyMHC6r9Y+rpTQKpzQzqKgXxqbU5GdVTQrWjLyfHC3+elILVKJbGjiaD062GzXjqHJ0LdWggGpFxzO3TP7KroFryoFsvaMOgU2lRCNWA9V5K3kBHyjEl8JwSRI1s+1y6HJseX6Kikt/959Bho07iDiDtCA4Bm4RZ7EF6OO/dc66+yAmH6ydSksfnrof7yrYR7c7zx5xicuB3EojhOFnqtBueM0BWJw9mOVEY5XhS+6D3XyYsFUcHwU0fIjCyUWDh4d2xmsQ5sSIYJytN+3mZ+KFZJ3BIX+B/MMSXzIlPteW6nZkGepfv9UWzSoIZbiRF97AOROUxR4T5e2Eu5W2sU8QzuwP3yZ+ZoMTU/IsChTUiTaN2bypxvCHZz7yrcvOfJpxs6OvRWwG67aFXvRT2IYf0RLfu8EPfgb6Y3tCOyIW4BfcJZGiyP0vx5MKJ9XqFViojPLM7wR4caHs49KAfbGzCBKd02qW3eoWzk+xq3d02HWowuMjDSkWpDPoC0Tn0QhlQi0FhfLbjFx+JGU9zq/DT1l4sSxbosy8cef3klNkmBefvRpAvYxmwvli6pdiUjFr69zF7gZUB08gX3lU74fMnOXbPteebpJRfejlqJXkozJy6tS0Y6C/Z1rm9ptnZFWt2swGqQ+eYo85Lh2kU9jZH6CCu59BC2NgOzDkdRRRdNzVy+3+m1eA+JZC3G1c1x/z7EynjQZDDzYCFjfa7yY0Tbgb0twgVbBWctVup93bX8CgrV0EYvf9ikTuQSxj/wYuoOh2eAHsU359aW7+6ANmtrK2/hPT6RACdvwdxuZiwy2+dMwa0y+hpRHNTaIIymSd/z/wcPGYaYlLUsJNXZEK8urWP9T/h9826djxVewoCbK1fIXL6uyTlJ9Sd0CRPrpy+PPl4uoaizTa9KHnk+J2OCJSOekRNdnfGlJeAEzTTlGhIPAyvr0rRRihoLxQpGL2gthPCeRVYUZrOJBpFGTaUhuOUKRzj+hezhydx7XeoN84C0zPw7dgyTwbIYacmnUX9044v0N/4ZW8aRKAVdzzPQ2llDoJ73cFi9j+h8XB7x/9pKAJ7KUjnaRuZ/PBzW/1m02X4OjAaQXAN+pN/RMEX6fF5aj8jv3lFlYHi/PfJryu++PgHuDVPa5cGo+SMYHL37mDnrzyvuTVsikfS2AVe/kWn//hZL79weCcZHBn/0qZ4v+QGuq5ZN6RvZvKWzOf7ooeU+BiHWYYpa/DNhdh9XZDR9B6E1VS3Om2VGqIL6RAh5+4OdkL+dTPzkCvy7t1jbFoiIOSNeZu3aj6AtDcM7P+DK/aTgDWZ0flyfByNIyc+qzvvoKugeu8uiO/wiX2YuNnkGURp0LGDOTxtaH/YljlDnI095e5e/9A5ycYPkEj+Vbx1xQscCkIz88VOS1XxzH8or/ZIRr+NW4DULKRTw5lNdzN9M9X1BiR1gs6DyE9la98d35fL7/MvskNfMZ20HlL/SDtYDRqy/dTbJTjDknfy+VLXpf/BlC4KvOPzN7rMCxXCGePPfuyC9T6NuHdz40pfARlG9mEZT+ZLHTTmLug3HoJDTPrbWdSigkE4xn/oDwZyaHMvl/n5CnRxWi9h4WIpfiWJo7HXLoI5VrEp7v15D6rkrEjzbA2ptFgVxpCnsBXWkoHj4glUmhl03MZuNwCy41N5cEH6cM3sPU+BC36Iqqp+UZP3ohlJdvePJwwELOrMMFi+UdwkUFHMBQ6zAST8ixB1u5zVimViQ3Ji21YRGgDT5qnH9e2hLrc+w8N0JUbdZja3lvGa6xeDbXQS9PXkBmuGAUkjaO6Wo4+ugu7W2z0fRA/kqYfkuP4AZYzrmyr7njIVnBpqDTBDzDEH30dH1/i1KLP9osGyF/CQLT/inz/nv7ngu3DNmkpiotYyvNRiB/VY+iT+tQa0jSkUWbbiipSp3+C2zr572L2ob7IVmd5V39yV4jgexhV3ZoCZLtm3AigTmugusrf/pwfV7dJzwoRZ44dATa7y//+yj1xfka5E8g/6lufVr++AH8iNpmE0u6jw18jdmeJ7+6gQBFnA5vB920eCySLPPaqk2epV85OeaoiM/d/aFyr9FPJ/RGom2Fqz12OnGXnXzfnolyA/f5AnpxKIRmtrnu7/mfYgdM4cMkfxN0MXvyMpI1z9r9w/o1XZXWW5DdsYFNublUzzUkxT5nX29x15WRugDhLMPsL8r3IAH0Uzff8+VKwCIPBUBfzZGX0qi3fG8aaz9pXApLZS+btYGUyoNUHUoI5j/QSjSySBkmnUxCtcfONH8HIy1/kKjngLNQL32TNgby3/UBgN+65qpIMFxURZjtaWGLJ6Nd+jQPdnMYFRBSlFapjdLKd/gaW/AP91F4KaLiEraCe3TU+1KqruA8Klqqai99lsX+GVEwPrNyuPzzb1+W7CJvDonkywTx/8N3yyfqfxndoPq/JdmPNHTeQ3muxxx1q6l8c/4drwfZgGVw68W/UXdW4ZRpAR5UAGft+sOffa0kFeKsMPX3W8dxk2u8NTG+kdnlKE0mMIWOylV/QuNSSAG2Muzb0tYz/b1ylWAreF61VzdoTTvTtOD4ECd9MEcMhQVmtEmZ/ZNTp7SoY8ZOwgDyOk5GUZR4E5j/Ki7yALQoTxDKDN9lmCYoVmZo0ynjIkPV9FEl40TroATc12x+q7Hq46tTcXWXQqfm7ZimekJEuTQxjA088/R/PzuH6seZY8JEDpL4xHd3LIJf46tOfJ2Qs6oC5zH5HDsd/zwa908yzKUzlIMQAKqzjz6n8Le0PwLG3Fmh2qtfCTMd3wwXaQ+OWJFKgvofU97CRvomzMyJ3V91sBOY/NEZHuyCSRyjRhCW6BorQxqC7veMrv0hb/MOGyBCVrsBEdpKMvJYiBnQ86O5djMakA64bJDZWKiW/Z2ZrfkxbFTFF20i0vNCIPCAMOD8H29bE3SyQUoE1+Uy20w6sk2tPNgU3Aneqf/d7gTABuCiJ0wkocC5fPYvBCtDdUscuF9j+uj5klpjmwTLsfxMopqES+FCl0/oVCTWN/lMjikIQx6x+fhTQ+DX+jbj2IfEq2+saY+mZhapErvazAgZXYZ6kbyJGF12QX2J3PGDnER3mvNYXVrFTYT46rFgOYrFsVdJ9QddtxpV1zjODNvdxAyF0ySTOztvwJ7ksuv/SlEIWqwv25zhkibJZx9yh0EG9e4wotnaVfKPe3L5LuFKazFdAt2HnoxOFZseIjj6FU7Ez8uDZ43CP2lXybEHNNuIBv1fqsKhY1e2nMalPlwT/6iIeSCQ++wDe1tJNeCn/Mj31x3UfcZ+Hwxg63f0WWkL55q3hYW0sAisfHtahYMSmA2JW4DqrrA/oSnVRFjjmkV9Qxm5BAxdM1kSmcqt/wvPnplHylndQwrBvk7RKpy3rOGbV5/og1Ca+J9/ECY96LbGc2/+C0o5JtHzaih4rKjc8FLFCUWvjN+iaOsjZTBaUWZgF9z6C4kb3xcgqnnX+6odXUo7SbyleVvnMUZQtDNsFwlmSrQtMoQQkvjHiLPAKLJ86GtebCokxp8bmKmNcqgDBM++F8fLKGF9HQsSgqrg3xSTW5M1aQ0OnPjLj3R8qPcyKntdJX4/5MTfvEukdQSp5ciq8pCfYBghfT2CDjghy7GNNWHSAz0uZ4KMx/I/9krga13SYaW+HQ+8bVf494lDXNWAx0RXrguuQanjU93U/TWUjdWBfIn5abXmrluHE3WgJtZ+MYn52N3vYNKSu9pVCNQNHD+pnhHNSNcDQVqqK4QXbhscPmfaYwiUSLiRfcs/3FLrY1PJZ5opyi5k6aKViu6t1YnrYPOFEoYpZLrEdaTpPjP3Fn5ZkI/6Pl5nFXNwUxa5bJBNLnZIrC0ALTfkqUOmhouCwMSM82WDQB1KtxccZngzaQ1yU52YJfYdoBlzQwH3gzHOuMPOE0h3SfOZvQ7tKvLfaigTDotRKFc+wLlga3VtZbehA4vQ2effnEA9sZMVWkikY0mGvu9VmMEdvBe/d1fpGSkZjPjGUA9LH0X4FVUo9xvty+8FOSAGoolACpKsAibjvCUYALbWb3pXnoZp8dEppZkB7r+d7S4V02BU9g5CNyBy/bGlg8N0Dc8InAYVlR45dKRU3plWtKnpfhq/MpBB3hBvqTWCqc3AG6f2izFFg6ExCVNEKshXLUsTZxFtxn1h5WXvmHFxD0wrIFxdAxfeww30gK7eT7Xtk7CvljuBhDsAaPfNN7aHFYNPe2Kx1PCkDdIpdpytJBA+9X9D/uTRbIf14WgXWV3zasLw80LmLnK8BRYr+ubHe/G4PqfwZF8y4bwiytJPRCW6hA3e5VmtGmEt03+ELajiT4e/z0MNeoHhkI6fsZXg0/a+GN5C+O7G2VzduMRXVpZdDmAlu6em7f54s21exVnxylkWEbFz/xijplFzvGiuCfZDHE/mZyI765viXzbYvqpIVhyevuS0AJZfkD2rgCjjNSQ6Ql55tTc2ASdId94d3Zlpr+egN4YRgT6var60IE5cr5Hyo+Gb7K6SCQogNcg5gmtyH/zkRtbT1//P5R1hm1lHiUYLlZ93NhVaDWVID/yJqTm9RQUh57dhBAGJnu5yB6/nB2jkWyk4j79MY7sKtd97jY0sVY/JUS6f/yUPYovIib8ithWK/gUc4eomy90N3RGI0HRQ+qHl9B4FE3EG3ZanIYOco4z8R9xKPFECG5xiXsi+aHcg3+Cb460J9ZmQlJlcNPRqAELJCca78i6hyDboUnvERuYHqmp/bZs2j6NmotrER/mX9/z2QLHvq0krXgaaItsnDHpp5jlSZkbsnn/1zJoiX9sSSbBHBcBVZwXF3MHIfAocbfo8I5NPSr22eF+Qioeu7hI9mT+/Is+93R/Lplh2XYqy2VUQvTbeoo/QKTyRug282b/xYTu0MfQvPnVtc8BRNBaJQzrrSMs0kPMrHdYIgcdJ3qf4wLndkInWFAB8D01t+2aFa7wIC5333oBJ0mgS1zoPmpK5y3eXva5+8o4ixXVOlxtEY8boJjvE95NOcDUZetaXhPIJzvDR/cFO2m5k60c+Ij9KCMFfFLleSqyLV9yk7vB4PmRYasIXgtF8A20Gt4Mf8DAycC86Lk07nVHO56BSqr9Y/1hzsVzox+cQcD9IQlJoAC9oFqehju1BOvx2HMxugbjM7sOJEiNBSzYXwMAbwwMcXeWW42l1PxDQw8B0gyFSJ+YPVLmDHXymeUaTVBtRQbxEPlFYPoy6OqQsKAV0OfntNM0FpARQAByKETOSha3g256qI4ACe6V7gSXo0hfwzeKBl7X5AE0fpyDKxbummRmQ6aqbgLGEc3VgspXgYXdEYLqd7QnfdvjYl4Ag27HnN2VMhZOGyclHbXqGGOuXfEn1QspYMZ/WGi7Jpf/J3fa278b0Qik22jqeM4fhcYMwOjk345WFXSQytEef7Bkuq83lkGauzAd4ZxpQjsLV856WLusfEOgU2VZqy/xfGSH2l+GmIvIod20S+qVqo/mLmZ2E4/XR7dt4LurZFQlRAGYc6O8Ma5Q/R+4oQ+KHBXUpHukcv54JJVPhYQ1QJqT8/F3aYGW1SYhWwT46vPOppZvgQA9vRlY+IFe6/2Ycm0cQfyLDkue2v+y1S/4iOrtC5nlmY2ID6FZh9+/l2rGxox6b/qlbONhwnfKdLpSzFOo+3hdUNLaJ4NizX47TUlOmJ78ag35xEPmFx8P/HxLicBPyIZrHBd/7THxAohvnc9nsUPABHmDVpHqRMzKTLIx410/ffTyvi9oDQWxAMp9xifN0EAfJNmnRhj22AsPHze15N3w6JO4x5siWfZ3k0nqhp8FUios/K3bP5ENsdtVnHF7tNOqYBAf907g0wuxJh6xZcgFcBUC6R7xk7mV0214pOgLbMTWlFdriJGxch/xezIQszisVpH7RXBNkwj/PdywWTsbbMzZhchIHgzeJ3F+2n6OD8zu4yEyWbP/l5SXfXRtsLFqXkybjh1tQx8kDACuQOoDnxr8QtPF9DifIIT9nTd+s4zHTuOR2WFI2d3FN+Mg5VA9TWLPOvOTgc9JsdnCAaPNwsdmg8a0h7SdxbPQtj36e+GT3hqja/bPW1u3NHjRg6KphZkI3AqnOEP9Fojhu62sWuNMca5McguXQBRNCPMVln2Hywn6x1lJX57KVmcYpVubXAZ/BSPq5HtNrIX8erQDjLwzz39QK23UwIVuAetUV9/96mZbrxAPxzw9y51IKtvkFPCz4epUWLpDC2GhYqRmkoFS7gYTPzJKMewLuc16+qP2GZlreK3xRhBqbSfTZ91llPbWD8ibmeSn5qEl7JyUbmCVzJ7R34zUH3gHmjRZesuhYf/7CkDza/Mh2mEdt2oKm28nt6ZLC86+dwH8/H/Cm5RJ0HbPCqDlx43NXX2yD2r8KOUA5+2sSQMBpGc/paeFVL+aOIyVFU5zzxwAO+1kGaQwIqxHSDK1qk6bcCm7bsxiRYkEZTetufl3mNMiZt1VZUeeITvBP4xwSJpKONoNOvsqznQy5+40tpSBx5eTLayukSPqzMdeKF8wj9Cq5OTbJysICWC+tQyQpSCIVCYalfZoBe07FScUiOKQnnrCV6NrrWFTDeCKXaqUydrI/FkATejD3IBat21ITudMv3UX3FUTZOr7YiX5loEKCRP5qbDl2cMQR2Xj7+OLpKAGNMHYqXkB0tmJhEuTnI6/0XpRz2vEUTpFVWDbm5gkI9CBPABkAndu2AJ8j8Tq0ZSVRABcFZeGqpX77DFFtRPH1G5LnxDrbmEw360u6HoTbEyATy9he33bDg5sEShzcBFcgZxlanenDxj9K5Yj+wtK1ubV8IiECzPn7b8YzDWBwUaiH43DQIlZ0B58FEeBf1a8Gri1TIdDcz9Q/nfvuTcBcXPDciBbvQ4JDFxeigA49X6VJjaXCW4XDRau91r1ghPJYWQt3n5+waCiIGnQhFx6cn6B9boVbQoi3i7IClIwByZA1bkTEoKWoNozDDTKBdY2Hh73/g1UowHQCioRuP6JWtlmp2O5kcb7gjuNtZy2N4ar5XQhZ8hJNHZ7gYsx1n5kIV+M7vEXmolniZt7q6vJfzmIHSDZFmLeijBB8ea0E6cHP8aYYz73gyrrhQ9wI5UvPkzaUggAHf4bVcrt0GpzTWas4MMYgZM9aOkClIAiOrIV6qJaia2vxIs+WdK2Wjppedl6pQg/Ou6FNTREasiLZdPNRLztua5gRLtmwdqNc9zX1f7skETwzId+GUdGkQmJ9s/YuUQOdMCIZBdr3rKiHsP414chTc2kkM1cRe0UP96E5s+OHw4B1fQ9AfiYE1aHBj7E2QAAAAAAA=" alt="Logo do clube Guerreiros de Davi"><div><h1>P4 Armadura</h1><p class="sub">Você sabe vestir o uniforme do RUD? Escolha um desafio!</p></div></div>
+    ${jog ? `<p class="jogador">Jogador: <b id="nome-jog">${esc(jog.nome)}</b></p>` : ''}
+    ${fim4 ? `<div class="final" id="final"><h2>Parabéns, ${esc(jog.nome)}!</h2><p class="pct-final"><b>${total(jog)}</b> de 400 pontos</p>
+      ${pos ? `<p>${pos}º lugar neste aparelho</p>` : ''}<button id="resetar">Resetar pontos</button></div>` : ''}
     <div class="modos">${Object.entries(MODOS).map(([m, d], i) =>
-      `<button class="modo${i ? '' : ' destaque'}" data-modo="${m}"><b>${d.nome}</b><span>${d.resumo}</span>${i ? `<span class="rec">${textoRec(m)}</span>` : ''}</button>`).join('')}</div>
-    <button class="qr-cartao" id="ir-celular"><svg viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v4H0zM1 1v2h2V1zM6 0h4v4H6zM7 1v2h2V1zM0 6h4v4H0zM1 7v2h2V7zM6 6h1v1H6zM8 6h2v1H8zM7 7h1v2H7zM9 8h1v2H9zM6 9h1v1H6z"/></svg><span>Jogue no seu celular: abrir o QR Code</span></button>`);
-  for (const b of app.querySelectorAll('[data-modo]')) b.onclick = () => ir('#' + b.dataset.modo);
+      `<button class="modo${i ? '' : ' destaque'}${feito(m) ? ' feito' : ''}" data-modo="${m}"><b>${d.nome}</b><span>${d.resumo}</span><span class="rec">${textoFeito(m)}</span></button>`).join('')}</div>
+    <div class="extras"><button id="ir-ranking">🏆 Ranking</button>
+    <button class="qr-cartao" id="ir-celular"><svg viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v4H0zM1 1v2h2V1zM6 0h4v4H6zM7 1v2h2V1zM0 6h4v4H0zM1 7v2h2V7zM6 6h1v1H6zM8 6h2v1H8zM7 7h1v2H7zM9 8h1v2H9zM6 9h1v1H6z"/></svg><span>Jogue no seu celular: abrir o QR Code</span></button></div>`);
+  // O nome é pedido ao tocar no cartão; no Ache o erro, só no "Começar", porque a explicação dele leva ao Modo TV (livre, sem nome)
+  for (const b of app.querySelectorAll('[data-modo]')) b.onclick = () => feito(b.dataset.modo) || b.dataset.modo === 'ache' ? ir('#' + b.dataset.modo) : comNome(() => ir('#' + b.dataset.modo));
   $('#ir-celular').onclick = () => ir('#celular');
+  $('#ir-ranking').onclick = () => ir('#ranking');
+  if (fim4) {
+    $('#resetar').onclick = () => confirmar('Começar de novo?', 'Seus pontos vão para o ranking e a próxima pessoa poderá jogar.', 'Resetar pontos', () => {
+      jog = null; salvarJog(); hub(); pedirNome(hub);
+    });
+    if (!jog.festa) { jog.festa = true; salvarJog(); confete(); }
+  }
+}
+
+function telaRanking() {
+  const lista = ranking(), N = {memoria:'Memória', quiz:'Quiz', ache:'Ache', voto:'Voto'};
+  tela(`<div class="cartao"><h2>🏆 Ranking</h2><p class="sub">Quem terminou os 4 minigames neste aparelho. Total de 0 a 400; no empate, ganha o menor tempo.</p>
+    ${lista.length ? `<ol class="ranking">${lista.map((r, i) => `<li class="${r.id === jog?.id ? 'eu' : ''}"><span class="pos">${i + 1}º</span>
+      <span><b>${esc(r.nome)}</b><small>${Object.entries(N).map(([k, n]) => `${n} ${r.pcts[k] ?? 0}%`).join(' · ')} · ${tempo(r.ms)}</small></span><span class="tot">${r.total}</span></li>`).join('')}</ol>`
+      : '<p class="feito-msg" id="vazio">Ninguém terminou ainda. Seja o primeiro!</p>'}
+    <button id="apagar">Apagar ranking</button></div>`);
+  $('#apagar').onclick = () => confirmar('Apagar o ranking?', 'Todos os nomes e pontos deste aparelho vão sumir.', 'Apagar ranking', () => { gravar('p4-ranking', []); telaRanking(); });
 }
 
 function explicar(m) {
   const d = MODOS[m];
-  if (d.niveis && !d.niveis.includes(nivel)) nivel = 'amigo';
   tela(`<div class="cartao"><h2>${d.nome}</h2><p>${d.oque}</p><p><b>Seu objetivo:</b> ${d.objetivo}</p>
     <h3>Como jogar</h3><ol class="passos">${d.passos(toque()).map(([ic, t], i) => `<li><span class="n" aria-hidden="true">${i + 1}</span><span>${ic} ${t}</span></li>`).join('')}</ol>
-    ${d.niveis ? `<h3>Escolha o nível</h3><div class="niveis" role="group" aria-label="Nível">${d.niveis.map(k =>
-      `<button data-nivel="${k}" aria-pressed="${nivel === k}">${NIVEIS[k].nome}${m === 'memoria' ? `<small>${NIVEIS[k].n} peças · ${NIVEIS[k].t} s</small>` : ''}</button>`).join('')}</div>` : ''}
-    <p class="sub">${textoRec(m)}</p>
-    <button class="btn-p comecar" id="comecar">Começar</button>${m === 'ache' ? '<button class="modo-tv" id="modo-tv">📺 Modo TV (turma)</button>' : ''}</div>`);
-  for (const b of app.querySelectorAll('[data-nivel]')) b.onclick = () => {
-    nivel = b.dataset.nivel; LS.setItem('p4-nivel', nivel);
-    explicar(m); $(`[data-nivel=${nivel}]`).focus();
-  };
-  $('#comecar').onclick = () => ir(`#${m}-jogo`);
+    ${feito(m) ? `<p class="feito-msg" id="feito">✓ Feito: ${feito(m).pct}%</p><p class="sub">Você já jogou este minigame. Sua pontuação está guardada.</p>`
+      : '<button class="btn-p comecar" id="comecar">Começar</button>'}${m === 'ache' ? '<button class="modo-tv" id="modo-tv">📺 Modo TV (turma)</button>' : ''}</div>`);
+  if (!feito(m)) $('#comecar').onclick = () => comNome(() => ir(`#${m}-jogo`));
   if (m === 'ache') $('#modo-tv').onclick = () => ir('#ache-tv');
 }
 
@@ -491,11 +575,11 @@ function telaQR() {
 
 // Tela de resultado comum: "Jogar de novo" reinicia sem mudar o endereço
 function botoesFim() {
-  return `<div class="acoes"><button class="btn-p" id="denovo">Jogar de novo</button><button id="inicio">Voltar ao início</button></div>`;
+  return `<div class="acoes">${tv ? '<button class="btn-p" id="denovo">Jogar de novo</button>' : ''}<button id="inicio"${tv ? '' : ' class="btn-p"'}>Voltar ao início</button></div>`;
 }
 function ligarFim(m) {
   partida = false;
-  $('#denovo').onclick = () => trocar(MODOS[m].jogar);
+  if (tv) $('#denovo').onclick = () => trocar(MODOS[m].jogar);
   $('#inicio').onclick = () => ir('#hub');
 }
 function comecarPartida() { partida = true; marcarHash(); }
@@ -504,7 +588,7 @@ const tempo = ms => { const s = Math.round(ms / 1000); return `${s / 60 | 0}:${S
 
 // Modo 1: Memória do Uniforme
 function memoria() {
-  const nv = NIVEIS[nivel], manga = Object.keys(MEDIDA);
+  const nv = NV, manga = Object.keys(MEDIDA);
   const ids = embaralhar(PECAS.map(p => p.id)).slice(0, nv.n);
   if (nv.n >= 4 && !ids.some(i => manga.includes(i))) ids[ids.length - 1] = embaralhar(manga)[0];
   tela(`<div class="jogo"><div class="lado"><h2>Olhe e decore!</h2>
@@ -525,6 +609,7 @@ function memoria() {
 
 function monte(ids) {
   const e = {colocadas:new Set(), errosPeca:{}, primeira:0, erros:0, med:0, medTot:ids.filter(i => MEDIDA[i]).length, ini:Date.now(), sel:null};
+  e.total = ids.length + e.medTot;
   tela(`<div class="jogo"><div class="quadro">${uniforme()}</div>
     <div class="lado"><h2>Monte o uniforme</h2><p class="sub">${toque() ? 'Toque numa peça e depois no lugar dela no uniforme.' : 'Clique numa peça e depois no lugar dela no uniforme, ou arraste.'}</p>
       <p id="msg" class="msg" role="status"></p>
@@ -546,6 +631,7 @@ function monte(ids) {
     if (alvo === id && p.x > x0 - 60 && p.x < x1 + 60 && p.y > y0 - 60 && p.y < y1 + 60) {
       e.colocadas.add(id);
       if (!e.errosPeca[id]) e.primeira++;
+      progresso(100 * (e.primeira + e.med) / (ids.length + e.medTot));
       $('#pecas').insertAdjacentHTML('beforeend', svgImg(id, undefined, 'encaixe') + (ANIMA ? `<circle class="brilho" cx="${(x0 + x1) / 2}" cy="${(y0 + y1) / 2}" r="${Math.max(x1 - x0, y1 - y0) / 2}" fill="none" stroke="#f5c400" stroke-width="10"/>` : ''));
       setTimeout(() => $('#pecas .brilho')?.remove(), 700);
       b.remove();
@@ -607,6 +693,7 @@ function medida(id, e, depois) {
   for (const b of dlg.querySelectorAll('.op')) b.onclick = () => {
     const ok = b.dataset.ok === '1';
     if (ok) e.med++;
+    progresso(100 * (e.primeira + e.med) / (e.total));
     efeito(ok ? 'ok' : 'erro');
     for (const x of dlg.querySelectorAll('.op')) { x.disabled = true; if (x.dataset.ok === '1') x.classList.add('certa'); }
     if (!ok) b.classList.add('errada');
@@ -621,11 +708,11 @@ function medida(id, e, depois) {
 
 function resultadoMemoria(ids, e) {
   const total = ids.length + e.medTot, pct = Math.round(100 * (e.primeira + e.med) / total);
-  const novo = salvarRecorde('memoria-' + nivel, pct);
+  concluir('memoria', pct);
   efeito('fim');
   trocar(() => { tela(`<h2>Uniforme montado!</h2>
     <p class="pct" id="pct" data-pct="${pct}">${pct}%</p>
-    <p>${novo ? '<span class="novo">Novo recorde!</span>' : `Seu recorde: ${recordes()['memoria-' + nivel]}%`} · Nível ${NIVEIS[nivel].nome}</p>
+    <p>Pontuação guardada${jog ? ` para <b>${esc(jog.nome)}</b>` : ''}.</p>
     <div class="stats">
       <div class="stat"><b>${e.primeira}/${ids.length}</b>acertos de primeira</div>
       <div class="stat"><b>${e.erros}</b>erros</div>
@@ -641,7 +728,7 @@ function resultadoMemoria(ids, e) {
 // Modo 2: Ache o erro (5 rodadas)
 function ache(rodada = 1, pl = {achadas:0, toques:0, reveladas:0}) {
   const ids = embaralhar(PECAS.map(p => p.id)).slice(0, 5 + (Math.random() * 3 | 0));
-  const nErr = nivel === 'amigo' ? 1 : 2, pos = Object.fromEntries(ids.map(i => [i, P[i].s]));
+  const nErr = 2, pos = Object.fromEntries(ids.map(i => [i, P[i].s]));
   const erradas = ids.slice(0, nErr); // ids já está embaralhado
   if (nErr === 2 && Math.random() < .5) [pos[ids[0]], pos[ids[1]]] = [pos[ids[1]], pos[ids[0]]];
   else { const vazios = embaralhar(PECAS.filter(p => !ids.includes(p.id)).map(p => p.s)); erradas.forEach((i, n) => pos[i] = vazios[n]); }
@@ -668,6 +755,7 @@ function ache(rodada = 1, pl = {achadas:0, toques:0, reveladas:0}) {
       msg.textContent = `${P[g.dataset.peca].nome} está no lugar certo. Procure outra!`; msg.className = 'msg ruim';
     }
     placarTV();
+    progresso(100 * pl.achadas / (10 + pl.toques)); // 5 rodadas x 2 peças
   };
   for (const g of app.querySelectorAll('.alvo')) {
     g.addEventListener('click', () => tocar(g));
@@ -702,6 +790,7 @@ function perguntas(lista, m) {
     for (const b of app.querySelectorAll('.op')) b.onclick = () => {
       const ok = b.dataset.ok === '1';
       if (ok) pontos++;
+      progresso(100 * pontos / lista.length);
       efeito(ok ? 'ok' : 'erro');
       for (const x of app.querySelectorAll('.op')) { x.disabled = true; if (x.dataset.ok === '1') x.classList.add('certa'); }
       if (!ok) b.classList.add('errada');
@@ -719,16 +808,18 @@ const voto = () => perguntas(LACUNAS.map(([nome, a, certa, b, ...err]) => ({
 })), 'voto');
 
 function fim(m, pontos, total, detalhe) {
-  const pct = Math.round(100 * pontos / total), chave = chaveRec(m), novo = salvarRecorde(chave, pct);
+  const pct = Math.round(100 * pontos / total), novo = tv && salvarRecorde('ache-tv', pct);
+  if (!tv) concluir(m, pct);
   efeito('fim');
   trocar(() => { tela(`<div class="cartao"><h2>${MODOS[m].nome}: fim!</h2><p class="pct" id="pct" data-pct="${pct}">${pct}%</p><p>${detalhe}</p>
-    <p>${novo ? '<span class="novo">Novo recorde!</span>' : `Seu recorde: ${recordes()[chave]}%`}</p>${botoesFim()}</div>`);
+    <p>${tv ? (novo ? '<span class="novo">Novo recorde da turma!</span>' : `Recorde da turma: ${recordes()['ache-tv']}%`) : `Pontuação guardada${jog ? ` para <b>${esc(jog.nome)}</b>` : ''}.`}</p>${botoesFim()}</div>`);
   ligarFim(m); placar(pct); });
 }
 
 // Abertura: a logo entra com zoom, espera e voa (FLIP) até o lugar dela no hub, enquanto o hub aparece em cascata.
 // Pula com menos movimento, nos testes (SEM_ABERTURA) e quando o app abre direto noutra tela.
 function abrir() {
+  if (jog?.and) concluir(jog.and.m, jog.and.pct);
   rota();
   const alvo = $('.capa img');
   if (!ANIMA || window.SEM_ABERTURA || !alvo) return;
