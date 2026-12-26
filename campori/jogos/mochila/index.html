@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arrumando a mochila · Guerreiros de Davi</title>
+<link rel="stylesheet" href="../../comum/estilo.css">
+<style>
+/* aviso abaixo do medidor de equilíbrio */
+body[data-fase="jogo"] #aviso { top: calc(80px + 5.5vmin + env(safe-area-inset-top)) }
+/* o resultado deixa livre a faixa da plateia */
+@media (orientation: portrait) { body[data-fase="fim"] #folha { bottom: 130px } }
+@media (orientation: landscape) and (max-height: 500px) { body[data-fase="fim"] #folha { left: calc(10vw + 10vh + 10px) } }
+</style>
+</head>
+<body>
+<canvas id="palco" role="img" aria-label="Arrumando a mochila"></canvas>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

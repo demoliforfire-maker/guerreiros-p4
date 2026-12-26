@@ -1,0 +1,41 @@
+:root { --tinta: #2b1a2e; --papel: #fff3da; --ouro: #ffc83d; --verm: #b42d22; --cima: calc(10px + env(safe-area-inset-top)) }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a2e; color: var(--tinta); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none }
+h1, h2, p, ul, dl, dd { margin: 0 }
+h1, h2 { line-height: 1.15; text-wrap: balance; outline: none }
+h1 { font-size: 30px; font-weight: 900 } h2 { font-size: 21px; font-weight: 900 }
+#palco { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+button, .botao { font: inherit; font-weight: 700; color: var(--tinta); min-height: 48px; padding: 10px 16px; cursor: pointer; background: #fffaf0; border: 3px solid var(--tinta); border-radius: 6px; box-shadow: 0 4px 0 var(--tinta); text-decoration: none; text-align: center; touch-action: manipulation }
+button:active:not(:disabled), .botao:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta) }
+:focus-visible { outline: 3px solid #35c2ff; outline-offset: 3px }
+.principal { background: var(--ouro); font-size: 20px; min-height: 56px }
+.painel { background: var(--papel); border: 3px solid var(--tinta); border-radius: 10px; box-shadow: inset 0 0 0 3px #d9a441, 0 8px 0 rgba(43,26,46,.55), 0 16px 40px rgba(20,5,25,.45) }
+.rotulo { font-weight: 800; color: var(--verm) }
+.redondo { position: fixed; top: var(--cima); width: 48px; height: 48px; padding: 0; display: grid; place-items: center; font-size: 22px; line-height: 1; background: var(--papel); border: 3px solid var(--tinta); border-radius: 8px; box-shadow: 0 4px 0 var(--tinta); text-decoration: none; z-index: 6 }
+#casa { left: calc(10px + env(safe-area-inset-left)) } #som { right: calc(10px + env(safe-area-inset-right)) }
+#hud { position: fixed; top: var(--cima); left: calc(68px + env(safe-area-inset-left)); right: calc(68px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: none; z-index: 3 }
+.chip { background: var(--tinta); color: var(--papel); border: 2px solid var(--ouro); border-radius: 6px; padding: 8px 10px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.chip b { color: var(--ouro); font-size: 19px; margin-left: 2px }
+#aviso { position: fixed; left: 50%; top: calc(76px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(92vw, 560px); width: max-content; background: var(--papel); border: 3px solid var(--tinta); border-radius: 8px; padding: 8px 16px; font-weight: 800; text-align: center; box-shadow: 0 4px 0 rgba(43,26,46,.5); pointer-events: none; z-index: 4 }
+#aviso.bom { background: #b9eca0 } #aviso.ruim { background: #ffc0b5 }
+#folha { position: fixed; inset: 0; overflow-y: auto; display: flex; padding: 70px 16px calc(24px + env(safe-area-inset-bottom)); z-index: 5; background: rgba(30,10,35,.35) }
+#folha > .painel { margin: auto; width: min(100%, 440px); padding: 18px 18px 22px; display: grid; gap: 12px; text-align: center }
+.como { text-align: left; background: #f4e2bd; border-radius: 6px; padding: 10px 12px 10px 30px; display: grid; gap: 6px }
+.previa { margin: 0 auto; image-rendering: pixelated; max-width: 100% }
+.grande { font-size: 72px; font-weight: 900; line-height: 1; color: var(--verm); font-variant-numeric: tabular-nums }
+dl { display: grid; gap: 4px } dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px dotted #d9b97a } dd { font-weight: 800 }
+.dica { background: #f4e2bd; border-radius: 6px; padding: 10px 12px; text-align: left }
+.estado:empty { display: none }
+#pergunta { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 560px); max-height: 70dvh; overflow-y: auto; padding: 14px 14px 18px; display: grid; gap: 10px; z-index: 4 }
+.opcoes { display: grid; gap: 9px } .opcao { text-align: left; font-weight: 600 }
+.opcao:disabled { cursor: default; opacity: 1; color: var(--tinta) }
+.opcao.certa { background: #b9eca0 } .opcao.certa::after { content: " ✓"; font-weight: 900 }
+.opcao.errada { background: #ffc0b5 } .opcao.errada::after { content: " ✗"; font-weight: 900 }
+.msg { font-weight: 700 } .msg:empty { display: none }
+#girar { display: none; position: fixed; inset: 0; z-index: 20; place-items: center; background: var(--tinta); color: var(--papel); font-size: 24px; font-weight: 800; text-align: center; padding: 24px }
+@media (orientation: portrait) and (max-width: 700px) { body[data-fase="jogo"] #girar { display: grid } }
+@media (max-height: 500px) and (orientation: landscape) { #folha { padding-top: 12px } #folha > .painel { width: min(calc(100% - 130px), 620px) } h1 { font-size: 25px } #pergunta { max-height: calc(100dvh - 20px) } #pergunta .opcoes { grid-template-columns: 1fr 1fr } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+
+h1:focus-visible, h2:focus-visible { outline: none } /* títulos recebem foco só para o leitor de tela */
