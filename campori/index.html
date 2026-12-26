@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1a2e">
+<title>Tiro ao Alvo da Memória · Guerreiros de Davi</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --tinta: #2b1a2e; --papel: #fff3da; --ouro: #ffc83d; --verm: #b42d22 }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+  [hidden] { display: none !important }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a2e; color: var(--tinta);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif }
+  #palco { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none }
+  section, #placar, #cruz, #ponto, #sem-webgl { z-index: 1 }
+  body.sem-pos::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 52%, rgba(30, 10, 35, .6)) }
+  button { font: inherit; font-weight: 700; color: var(--tinta); min-height: 48px; padding: 10px 16px; cursor: pointer;
+    background: var(--papel); border: 3px solid var(--tinta); border-radius: 6px; box-shadow: 0 4px 0 var(--tinta) }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta) }
+  button:focus-visible, input:focus-visible + span { outline: 3px solid #35c2ff; outline-offset: 3px }
+  .principal { background: var(--ouro); font-size: 20px; min-height: 56px }
+  .painel { background: var(--papel); border: 3px solid var(--tinta); border-radius: 10px;
+    box-shadow: inset 0 0 0 3px #d9a441, 0 8px 0 rgba(43, 26, 46, .55), 0 16px 40px rgba(20, 5, 25, .45) }
+  h1, h2 { margin: 0; line-height: 1.15; text-wrap: balance }
+  p { margin: 0 }
+
+  #inicio, #resultado { position: fixed; inset: 0; overflow-y: auto; display: flex; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)) }
+  #inicio > .painel, #resultado > .painel { margin: auto; width: min(100%, 440px); padding: 18px 18px 22px; display: grid; gap: 12px; text-align: center }
+  .clube { font-weight: 800; color: var(--verm); letter-spacing: .12em; text-transform: uppercase; font-size: 16px }
+  h1 { font-size: 30px; font-weight: 900 }
+  #previa { width: 160px; height: 192px; image-rendering: pixelated; margin: 0 auto; display: block;
+    background: radial-gradient(ellipse 45% 9% at 50% 94%, #7a5a3a66 98%, transparent), linear-gradient(#f6b77c, #ffdca0 70%, #8aa04a 70%);
+    border: 3px solid var(--tinta); border-radius: 8px }
+  fieldset { border: 0; padding: 0; margin: 0 }
+  legend { font-weight: 800; margin: 0 auto 8px; padding: 0 }
+  #classes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  #classes label { position: relative }
+  #classes input { position: absolute; opacity: 0; width: 1px; height: 1px }
+  #classes span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 8px 8px 10px; border: 3px solid #bfa982; border-radius: 6px; font-weight: 700; cursor: pointer; background: #fffaf0 }
+  #classes i { width: 16px; height: 16px; flex: none; border: 2px solid var(--tinta) }
+  #classes input:checked + span { border-color: var(--tinta); background: #ffe3a0; box-shadow: 0 3px 0 var(--tinta) }
+  .como { text-align: left; background: #f4e2bd; border-radius: 6px; padding: 10px 12px }
+  @media (min-width: 900px) and (min-height: 560px) {
+    #inicio > .painel { width: 780px; grid-template-columns: 250px 1fr; column-gap: 24px; align-content: center }
+    #inicio .esq { grid-row: 1 / span 4; align-self: center; display: grid; gap: 12px }
+    #previa { width: 240px; height: 288px }
+    #classes { grid-template-columns: 1fr 1fr 1fr }
+  }
+  @media (max-width: 899px) { #inicio .esq { display: contents } }
+
+  #placar { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none }
+  .chip { background: var(--tinta); color: var(--papel); border: 2px solid var(--ouro); border-radius: 6px; padding: 8px 12px; font-weight: 700; font-variant-numeric: tabular-nums }
+  .chip b { color: var(--ouro); font-size: 20px; margin-left: 4px }
+  #som { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; z-index: 2 }
+  #som .x, #som.mudo .ondas { display: none }
+  #som.mudo .x { display: inline }
+
+  #pergunta { position: fixed; left: 50%; translate: -50% 0; bottom: calc(12px + env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 560px);
+    max-height: 68dvh; overflow-y: auto; padding: 14px 14px 18px; display: grid; gap: 10px }
+  #q-classe { font-weight: 700; color: var(--verm) }
+  #pergunta h2 { font-size: 20px; outline: none }
+  #q-opcoes { display: grid; gap: 9px }
+  .opcao { text-align: left; font-weight: 600; box-shadow: 0 3px 0 var(--tinta) }
+  .opcao:disabled { cursor: default; opacity: 1; color: var(--tinta) }
+  .opcao.certa { background: #b9ecA0 }
+  .opcao.certa::after { content: " (certa)"; font-weight: 800 }
+  .opcao.errada { background: #ffc0b5 }
+  .opcao.errada::after { content: " (sua)"; font-weight: 800 }
+  #q-aviso { font-weight: 700 }
+  #q-aviso:empty { display: none }
+  @media (min-width: 900px) {
+    #pergunta { left: auto; right: 24px; translate: none; bottom: 50%; transform: translateY(50%); width: 420px; max-height: calc(100dvh - 160px) }
+  }
+
+  #mira { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); padding: 0 12px; display: grid; gap: 10px; justify-items: center; pointer-events: none }
+  #dica-mira { background: rgba(43, 26, 46, .88); color: var(--papel); border-radius: 6px; padding: 6px 12px; text-align: center; max-width: 520px }
+  .barra { width: min(100%, 520px); background: var(--tinta); border: 2px solid var(--ouro); border-radius: 6px; position: relative; height: 30px; overflow: hidden; color: #fff; font-weight: 700; text-align: center }
+  .barra i { position: absolute; inset: 0; background: #2a6f86; transform-origin: left }
+  .barra span { position: relative; display: block; line-height: 26px; text-shadow: 0 1px 2px #000 }
+  .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 520px); pointer-events: auto }
+  .botoes button { min-height: 68px; font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+  #prender { background: #bfe6f2 }
+  #prender[aria-pressed="true"] { background: #6fc3dc; transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta) }
+  #prender.sem-ar { background: #ffb3a6 }
+
+  body[data-fase="mira"] #palco { cursor: none }
+  @media (min-width: 900px) { #mira { left: auto; right: 16px; width: 400px } }
+
+  #cruz { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none }
+  #cruz svg { position: absolute; left: -33px; top: -33px; width: 66px; height: 66px; filter: drop-shadow(0 0 2px #000) }
+  #ponto { position: fixed; left: -90px; top: -84px; width: 180px; text-align: center; pointer-events: none;
+    font-size: 52px; line-height: 1; font-weight: 900; color: var(--ouro);
+    text-shadow: 3px 0 var(--tinta), -3px 0 var(--tinta), 0 3px var(--tinta), 0 -3px var(--tinta), 3px 3px var(--tinta), -3px -3px var(--tinta), 3px -3px var(--tinta), -3px 3px var(--tinta), 0 7px var(--tinta) }
+  .grande { font-size: 76px; font-weight: 900; line-height: 1; color: var(--verm); font-variant-numeric: tabular-nums }
+  #r-tiros { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 8px }
+  #r-tiros li { width: 48px; height: 48px; display: grid; place-items: center; border: 3px solid var(--tinta); border-radius: 50%; font-weight: 800; font-size: 18px }
+  /* celular deitado: controles de um lado, alvo livre no meio */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #mira { left: auto; right: 10px; width: 230px; padding: 0; bottom: 10px }
+    #dica-mira { display: none }
+    .botoes { grid-template-columns: 1fr }
+    .botoes button { min-height: 64px }
+    #pergunta { left: auto; right: 10px; translate: none; transform: none; bottom: 8px; width: min(52vw, 440px); max-height: calc(100dvh - 74px) }
+    #pergunta h2 { font-size: 18px }
+  }
+  /* telas baixas: tela inicial mais curta e “Começar” sempre à vista */
+  @media (max-height: 899px) and (max-width: 899px) {
+    #inicio, #resultado { padding-top: 68px }
+    #inicio { padding-bottom: 0 }
+    #inicio > .painel { margin-bottom: 16px }
+    #previa { width: 100px; height: 120px }
+    #comecar { position: sticky; bottom: 0 }
+    /* degradê avisa que há mais texto por baixo do botão */
+    #comecar::before { content: ""; position: absolute; left: -3px; right: -3px; bottom: calc(100% + 3px); height: 22px; pointer-events: none; background: linear-gradient(transparent, var(--papel)) }
+  }
+  @media (max-height: 699px) { #dica-mira { display: none } }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #previa { display: none }
+    #classes { grid-template-columns: repeat(3, 1fr) }
+    #inicio > .painel { width: min(100%, 600px) }
+  }
+  @media (pointer: coarse) and (max-height: 899px) { .no-pc { display: none } }
+  .parcelas { font-weight: 700 }
+  #perdeu { position: fixed; inset: 0; z-index: 3; width: 100%; border: 0; border-radius: 0; font-size: 22px }
+  #sem-webgl { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px }
+  #sem-webgl div { padding: 20px; max-width: 420px }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } button:active { transform: none !important } }
+</style>
+</head>
+<body>
+<canvas id="palco" aria-label="Acampamento com o alvo"></canvas>
+
+<main>
+  <section id="inicio">
+    <div class="painel">
+      <div class="esq">
+        <div><p class="clube">Guerreiros de Davi</p><h1>Tiro ao Alvo da Memória</h1></div>
+        <canvas id="previa" width="40" height="48" role="img" aria-label="Seu desbravador com a camisa do clube"></canvas>
+      </div>
+      <fieldset><legend>Escolha a sua classe</legend><div id="classes"></div></fieldset>
+      <div class="como">
+        <p><b>Como atirar:</b> responda a pergunta, arraste para mirar, segure <b>Prender</b> para a mira acalmar e toque em <b>Soltar</b>.</p>
+        <p>Cada resposta certa vale 5 pontos e firma a mira.</p>
+        <p class="no-pc">No computador: mouse, barra de espaço e clique.</p>
+      </div>
+      <button id="comecar" class="principal">Começar</button>
+    </div>
+  </section>
+
+  <section id="pergunta" class="painel" hidden>
+    <p id="q-classe"></p>
+    <h2 id="q-texto" tabindex="-1"></h2>
+    <div id="q-opcoes"></div>
+    <p id="q-aviso" role="status"></p>
+    <button id="q-segue" class="principal" hidden>Mirar</button>
+  </section>
+
+  <section id="mira" hidden>
+    <p id="dica-mira"></p>
+    <div class="barra"><i id="folego"></i><span id="folego-txt">Fôlego</span></div>
+    <div class="botoes">
+      <button id="prender" aria-pressed="false">Prender a respiração</button>
+      <button id="soltar" class="principal">Soltar</button>
+    </div>
+  </section>
+
+  <section id="resultado" hidden>
+    <div class="painel">
+      <p class="clube">Resultado</p>
+      <div><p class="grande" id="r-pontos">0</p><p>de 75 pontos</p></div>
+      <p class="parcelas">Memória <span id="r-memoria">0</span> de 25 + Pontaria <span id="r-pontaria">0</span> de 50</p>
+      <ul id="r-tiros" aria-label="Pontos de cada flecha"></ul>
+      <p>Perguntas certas: <b id="r-acertos"></b></p>
+      <p class="como"><b>Para melhorar:</b> <span id="r-dica"></span></p>
+      <button id="de-novo" class="principal">Jogar de novo</button>
+      <button id="trocar">Trocar de classe</button>
+    </div>
+  </section>
+</main>
+
+<div id="placar" hidden role="status">
+  <span class="chip">Flecha <b id="n-flecha">1/5</b></span>
+  <span class="chip">Pontos <b id="n-pontos">0</b></span>
+</div>
+<button id="som" aria-pressed="false" aria-label="Desligar o som">
+  <svg width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#2b1a2e" stroke-width="1.6" aria-hidden="true">
+    <path d="M2 6h3l4-3v10L5 10H2z" fill="#2b1a2e"/>
+    <path class="ondas" d="M11 5.5q2 2.5 0 5M12.8 3.8q3.4 4.2 0 8.4"/>
+    <path class="x" d="M11 6l4 4M15 6l-4 4"/>
+  </svg>
+</button>
+
+<div id="cruz" hidden aria-hidden="true">
+  <svg viewBox="0 0 22 22" shape-rendering="crispEdges">
+    <path fill="#fff" d="M10 0h2v7h-2zM10 15h2v7h-2zM0 10h7v2H0zM15 10h7v2h-7zM10 10h2v2h-2z"/>
+    <path fill="none" stroke="#ffc83d" stroke-width="1" d="M7 4.500h-2.500v2.500M15 4.500h2.500v2.500M7 17.500h-2.500v-2.500M15 17.500h2.500v-2.500"/>
+  </svg>
+</div>
+<div id="ponto" hidden aria-live="polite"></div>
+<button id="perdeu" hidden>Toque para recarregar</button>
+<div id="sem-webgl" hidden><div class="painel"><h2>Este aparelho não abriu o 3D</h2><p>O jogo precisa de WebGL. Atualize o navegador, desligue a economia de energia ou abra em outro celular ou computador.</p></div></div>
+
+<script type="module" src="./src/jogo.js"></script>
+</body>
+</html>
