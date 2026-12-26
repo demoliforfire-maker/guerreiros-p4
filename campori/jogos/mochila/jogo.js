@@ -187,7 +187,7 @@ function cena(g, v) { // fim: o boneco veste a mochila e sai caminhando, com a t
   const x = v.x + v.w * .3 + (calmo ? v.w * .15 : anda * v.w * .13);
   g.fillStyle = 'rgba(25,8,40,.38)'; g.beginPath(); g.ellipse(x, chao, 30 * esc, 5 * esc, 0, 0, 7); g.fill();
   g.drawImage(vestida, x - 31 * esc, chao - 52 * esc, 27 * esc, 36 * esc);
-  const s = anda && !calmo ? anima('anda:' + eu.corte + eu.classeId, 8, fim.t * 1.1, u => personagem(eu, 'correr', { t: u })) : sprite('eu:' + eu.corte + eu.classeId, () => personagem(eu, 'frente'));
+  const s = anda && !calmo ? anima('anda:' + eu.chave, 8, fim.t * 1.1, u => personagem(eu, 'correr', { t: u })) : sprite('eu:' + eu.chave, () => personagem(eu, 'frente'));
   boneco(g, s, x, chao, { esc, sombra: false });
   const p = placaDe('Pé na trilha!', 52, { fundo: '#2f6a50' }); g.drawImage(p, T.cx - p.width / 2, v.y + v.h * .2);
 }

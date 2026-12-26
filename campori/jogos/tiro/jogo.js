@@ -3,11 +3,13 @@ import * as THREE from '../../vendor/three.module.js';
 import { monta } from './cenario.js';
 import { frente } from './frente.js';
 import { RAIO, pontos } from './alvo.js';
+import { CANSA, balanco, sorteiaVento } from './mira.js';
 import { jogo, meuVisual, el, calmo, $ } from '../../comum/moldura.js';
 import { rodada } from '../../comum/perguntas.js';
 import { som } from '../../comum/som.js';
 
-const FLECHAS = 5, POR_ACERTO = 5, META = 55, MAXIMO = 75;
+// META calibrada no testes/tiro.cjs: jogador médio com 4 de 5 perguntas derruba cerca de metade das vezes
+const FLECHAS = 5, POR_ACERTO = 5, META = 51, MAXIMO = 75;
 // falas do diretor, na ordem da tabela do roteiro: quando vale mais de uma, vence a de baixo
 const FALAS = [
   ['demora', 'desconfiado', 'Tá marcando, ó azideia!'],
@@ -38,11 +40,11 @@ if (!renderer) {
 }
 
 function inicia() {
-  const eu = meuVisual();
+  const eu = meuVisual(), toque = matchMedia('(pointer: coarse)').matches;
   const fixa = new URLSearchParams(location.search).get('q');
   let J, fase = 'capa', partida = 0, t = 0;
   let tiros = [], acertos = 0, perguntas = [], q = null, ultimaFala = '';
-  let base = { x: 0, y: 0 }, parada = false, seed = 0, naMira = 0, voo = null, escala = 1, semDesenho = false, pausado = false;
+  let base = { x: 0, y: 0 }, parada = false, semente = 0, vento = null, naMira = 0, voo = null, escala = 1, semDesenho = false, pausado = false;
   let relogios = [];
   const espera = s => new Promise(ok => relogios.push({ s, ok, partida }));
 
@@ -60,6 +62,7 @@ function inicia() {
   // ---- placar e tanque ----
   const tanque = el('div', { class: 'chip tanque' });
   tanque.innerHTML = '<span class="linha"><span>Tanque</span><b></b></span><span class="tubo"><i></i><u></u></span><small></small>';
+  tanque.querySelector('u').style.left = `${META / MAXIMO * 100}%`;
   function placar(flecha = Math.min(tiros.length + 1, FLECHAS)) {
     J.placar({ Flecha: `${flecha}/${FLECHAS}`, Pontos: total() });
     if ($('hud').lastElementChild !== tanque) $('hud').append(tanque);
@@ -110,19 +113,27 @@ function inicia() {
   });
   function mirar() {
     const a = Math.random() * 6.28, d = RAIO * (.45 + Math.random() * .3);
-    base = { x: Math.cos(a) * d, y: Math.sin(a) * d }; parada = false; seed = Math.random() * 9;
+    base = { x: Math.cos(a) * d, y: Math.sin(a) * d }; parada = false; semente = Math.random() * 9;
+    vento = sorteiaVento(tiros.length + 1);
     fase = 'mira'; naMira = 0; dedo = null;
     cena.vai('jogo');
-    const toque = matchMedia('(pointer: coarse)').matches;
-    dica.replaceChildren(el('span', { class: 'chip' }, toque ? 'Arraste para mirar · ' : 'Mova o mouse (ou use as setas) · ', el('b', {}, toque ? 'solte para atirar' : 'clique ou Espaço atira')));
+    escreveDica(false);
     dica.hidden = false; mao.hidden = !(toque && tiros.length === 0); cruz.hidden = false;
     placar();
   }
-  // o que a memória muda: balanço e velocidade da mira
+  // a faixa de baixo: o vento desta flecha e o que fazer
+  function escreveDica(cansado) {
+    const f = vento.forca;
+    const biruta = f ? el('span', { id: 'vento' }, 'Vento ', el('i', { style: `rotate: ${-vento.ang}rad`, 'aria-hidden': true }, '➜'),
+      el('span', { class: 'so-leitor' }, Math.cos(vento.ang) > 0 ? ' para a direita,' : ' para a esquerda,'), el('b', {}, ` ${['', 'fraco', 'médio', 'forte'][f]} ${f}`)) : null;
+    const texto = cansado ? ['O braço está cansando! Atire logo.'] : [toque ? 'Arraste para mirar · ' : 'Mova o mouse (ou use as setas) · ', el('b', {}, toque ? 'solte quando passar no meio' : 'clique ou Espaço quando passar no meio')];
+    dica.replaceChildren(el('span', { class: cansado ? 'chip cansado' : 'chip' }, biruta, ...texto));
+  }
+  // o braço balança sempre (mira.js); "parada" só existe para os testes
   function miraAgora() {
     if (parada) return { ...base };
-    const certo = q.certo, A = RAIO * (certo ? .085 : .22), s = (naMira + seed) * (certo ? 1.4 : 3);
-    return { x: base.x + A * (.75 * Math.sin(s) + .45 * Math.sin(s * 1.73 + 1)), y: base.y + A * (.7 * Math.sin(s * 1.31 + 2) + .4 * Math.sin(s * 2.47)) };
+    const b = balanco(naMira, { flecha: tiros.length + 1, certo: q.certo, semente });
+    return { x: base.x + b.x * RAIO, y: base.y + b.y * RAIO };
   }
   function move(dx, dy) {
     const porPx = 2 * 20 * Math.tan(THREE.MathUtils.degToRad(cena.camera.fov / 2)) / cena.H * (cena.camera.view?.enabled ? cena.camera.view.width / cena.camera.view.fullWidth : 1);
@@ -134,6 +145,7 @@ function inicia() {
   function atira() {
     if (fase !== 'mira') return;
     const m = miraAgora();
+    if (!parada) { m.x += vento.x * RAIO; m.y += vento.y * RAIO; } // o vento leva a flecha, não a mira
     fase = 'voo'; cruz.hidden = true; dica.hidden = true; mao.hidden = true;
     const de = cena.mao.clone(), para = cena.ponto(m.x, m.y);
     voo = { m, de, para, u: 0, f: cena.novaFlecha() };
@@ -191,7 +203,7 @@ function inicia() {
       titulo: caiu ? 'Você derrubou o diretor!' : `Faltaram ${falta} pontos`,
       linhas: [['Memória', `${acertos * POR_ACERTO} de ${FLECHAS * POR_ACERTO}`], ['Pontaria', `${pontaria()} de ${FLECHAS * 10}`]],
       extra: el('ol', { class: 'tiros', 'aria-label': 'Pontos de cada flecha' }, tiros.map(x => el('li', {}, x.pontos))),
-      dica: caiu ? '' : 'Cada resposta certa vale 5 pontos e deixa a mira mais firme.',
+      dica: caiu ? '' : 'Cada resposta certa vale 5 pontos e firma o braço. Mire contra o vento e atire antes de cansar.',
     });
   }
 
@@ -307,6 +319,7 @@ function inicia() {
     if (fase === 'mira') {
       naMira += Math.min(.25, real);
       if (naMira > 8 && naMira - Math.min(.25, real) <= 8) fala('demora');
+      if (naMira > CANSA && naMira - Math.min(.25, real) <= CANSA) escreveDica(true);
       cena.arqueiro(naMira < .12 ? .42 : naMira < .24 ? .55 : .72);
       const m = miraAgora(), [x, y] = cena.naTela(cena.ponto(m.x, m.y));
       cruz.style.transform = `translate(${x}px, ${y}px)`;
@@ -332,7 +345,7 @@ function inicia() {
 
   jogo({
     id: 'tiro', prova: 1, titulo: 'Tiro ao Alvo da Memória', maximo: MAXIMO,
-    como: ['Responda antes de cada flecha: acertou, a mira fica firme.', 'Segure, arraste para mirar e solte para atirar.', `Faça ${META} pontos e o diretor cai no tanque!`],
+    como: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Arraste e solte quando a mira passar no meio. Conte o vento!', `Faça ${META} pontos e o diretor cai no tanque!`],
     comeca,
   });
   diz('Tá marcando, ó azideia!', 1e9);
@@ -341,7 +354,8 @@ function inicia() {
   window.__tiro = {
     get fase() { return fase; }, get certa() { return q?.c; }, get tiros() { return tiros; }, get total() { return total(); }, get caiu() { return cena.caiu; }, get estado() { return cena.estado; },
     get pronta() { return fase === 'mira' && naMira >= .25; },
-    mira(x, y) { base = { x: x * RAIO, y: y * RAIO }; parada = true; }, // em frações do raio do alvo
+    mira(x, y) { base = { x: x * RAIO, y: y * RAIO }; parada = true; }, // a flecha cai exatamente aqui (frações do raio)
+    get vento() { return vento; }, get naMira() { return naMira; }, get cruz() { const m = miraAgora(); return { x: m.x / RAIO, y: m.y / RAIO }; },
     get base() { return { ...base }; },
     desenho(v) { semDesenho = !v; }, pausa(v) { pausado = v; }, get assentada() { return cena.assentada; }, rapido(v) { escala = v; }, qualidade: n => cena.qualidade(n),
     rosto() { const r = cena.rosto(); return { x0: r.lado[0], x1: 2 * r.topo[0] - r.lado[0], y0: r.topo[1], y1: r.queixo[1] }; },

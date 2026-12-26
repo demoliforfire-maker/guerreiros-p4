@@ -189,6 +189,17 @@ header{view-transition-name:topo}
 .exemplo{background:#f3f1ea;border-radius:20px;padding:10px 12px;margin:10px 0}
 .exemplo h4{margin:6px 0 0;font:900 1rem Montserrat,system-ui,sans-serif}
 #conferir,#prox{width:100%}
+/* Dentro da plataforma do Campori: 🏠 no cabeçalho e só o conteúdo rola, então ele nunca cobre o jogo */
+html.campori body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+html.campori header{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(68px + env(safe-area-inset-left))}
+html.campori main{flex:1;min-height:0;width:100%;overflow:hidden auto}
+html.campori :is(.extras,.jogador,#modo-tv){display:none}
+#casa{position:fixed;z-index:2147483647;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:22px;line-height:1;background:#fff3da;border:3px solid #2b1a2e;border-radius:8px;box-shadow:0 4px 0 #2b1a2e}
+@media (max-width:480px){html.campori header .marca img{display:none}}
+@media (orientation:landscape) and (max-height:520px){ /* celular deitado: o jogo cabe na tela */
+  html.campori .mastros,html.campori .lados{max-width:440px;margin-inline:auto}
+  html.campori .haste{height:36px}
+}
 </style>
 </head>
 <body>
@@ -214,6 +225,22 @@ addEventListener('unhandledrejection', e => mostrarErro(String(e.reason?.stack |
 <script>
 const $ = s => document.querySelector(s);
 const app = $('#app'), dlg = $('#dlg'), sair = $('#sair'), conf = $('#conf');
+
+// Dentro da plataforma do Campori (iframe da mesma origem com ?campori=1): sem nome nem ranking do aparelho; a nota vai para a página mãe.
+const CAMPORI = window.parent !== window && new URLSearchParams(location.search).get('campori') === '1';
+const avisar = msg => parent.postMessage(msg, location.origin);
+// Por modo: [máximo de pontos, segundos para o bônus cheio, segundos sem bônus]. Acertos valem 90%; o tempo, 10% deles.
+const NOTA = {mastros:[100,60,240]};
+function nota(m, pct, ms) {
+  const [teto, ideal, limite] = NOTA[m], rapidez = Math.max(0, Math.min(1, (limite - ms / 1000) / (limite - ideal)));
+  return Math.round(teto * pct / 100 * (.9 + .1 * rapidez));
+}
+if (CAMPORI) {
+  document.documentElement.classList.add('campori');
+  document.body.insertAdjacentHTML('beforeend', '<button id="casa" aria-label="Voltar ao Campori">🏠</button>');
+  document.getElementById('casa').onclick = () => avisar({campori:'sair'});
+}
+const guardada = () => CAMPORI ? `Pontos para o ranking do Campori: <b id="pontos">${jog.ultima}</b>.` : `Pontuação guardada${jog ? ` para <b>${esc(jog.nome)}</b>` : ''}.`;
 const embaralhar = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Sem acesso ao armazenamento (janela protegida), guarda só enquanto a página está aberta.
 const LS = (() => { try { localStorage.setItem('band-t', '1'); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; } })();
@@ -223,7 +250,7 @@ function tela(html) {
   app.onclick = app.onpointerdown = app.onpointermove = app.onpointerup = app.onpointercancel = null;
   dlg.onclose = null; if (dlg.open) dlg.close();
   $('#voltar').hidden = !atual || atual === '#hub';
-  app.innerHTML = html; scrollTo(0, 0);
+  app.innerHTML = html; scrollTo(0, 0); app.scrollTop = 0;
   if (!ANIMA) return;
   // Sem View Transition rodando: entrada simples (fade + deslize) no sentido da navegação
   const dir = proxDir; proxDir = 'frente';
@@ -271,14 +298,19 @@ const ler = (k, d) => { try { return JSON.parse(LS.getItem(k)) ?? d; } catch { r
 const gravar = (k, v) => LS.setItem(k, JSON.stringify(v));
 // Jogador e ranking, guardados no aparelho. Uma tentativa por minigame; sair no meio ou recarregar fecha o minigame.
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let jog = ler('band-jogador', null); // {id, nome, feitos:{modo:{pct, ms}}, and:{m, pct, t0} | null}
-const salvarJog = () => gravar('band-jogador', jog);
+let jog = CAMPORI ? {id:'campori', nome:'Desbravador', feitos:{}, and:null} : ler('band-jogador', null); // {id, nome, feitos:{modo:{pct, ms}}, and:{m, pct, t0} | null}
+const salvarJog = () => CAMPORI || gravar('band-jogador', jog);
 const feito = m => jog?.feitos?.[m];
 const total = j => Object.values(j.feitos).reduce((s, f) => s + f.pct, 0);
 const ranking = () => ler('band-ranking', []).sort((a, b) => b.total - a.total || a.ms - b.ms);
 function iniciar(m) { jog.and = {m, pct:0, t0:Date.now()}; salvarJog(); }
 function progresso(p) { if (!tv && jog?.and) { jog.and.pct = Math.round(p); salvarJog(); } }
 function concluir(m, pct) {
+  if (CAMPORI) { // uma mensagem por partida; a plataforma guarda os pontos, então aqui pode jogar de novo
+    if (!jog.and) return;
+    const ms = Date.now() - jog.and.t0; jog.and = null; jog.ultima = nota(m, pct, ms);
+    return avisar({campori:'resultado', jogo:'bandeiras', pontos:jog.ultima, tempo_ms:ms});
+  }
   if (!jog || feito(m)) return;
   jog.feitos[m] = {pct, ms:Date.now() - (jog.and?.t0 ?? Date.now())}; jog.and = null; salvarJog();
   const lista = ler('band-ranking', []);
@@ -334,7 +366,7 @@ mostrarSom();
 // O visualizador do Claude (e outras janelas protegidas) bloqueia o histórico: aí a navegação segue só por `atual`.
 const H = f => { try { f(); return true; } catch { return false; } };
 let atual = ''; H(() => { atual = location.hash; });
-let temHist = H(() => history.replaceState(history.state, '', atual || '#hub'));
+let temHist = !CAMPORI && H(() => history.replaceState(history.state, '', atual || '#hub'));
 function ir(hash) { atual = hash; if (temHist) temHist = H(() => history.pushState({app:1}, '', hash)); trocar(rota, 'frente'); }
 function sairDaTela() {
   partida = false;
@@ -343,12 +375,12 @@ function sairDaTela() {
   atual = jogo ? '#' + modo : '#hub'; if (temHist) H(() => history.replaceState(null, '', atual)); trocar(rota, 'volta');
 }
 function perguntarSair() {
-  $('#sair-texto').textContent = !tv && jog?.and ? 'Se sair agora, este minigame termina e vale a pontuação até aqui.' : 'Seu progresso nesta rodada será perdido.';
+  $('#sair-texto').textContent = !CAMPORI && !tv && jog?.and ? 'Se sair agora, este minigame termina e vale a pontuação até aqui.' : 'Seu progresso nesta rodada será perdido.';
   if (!sair.open) sair.showModal();
 }
 $('#voltar').onclick = () => partida ? perguntarSair() : sairDaTela();
 sair.onclose = () => {
-  if (sair.returnValue === 'sair') { if (!tv && jog?.and) concluir(jog.and.m, jog.and.pct); sairDaTela(); }
+  if (sair.returnValue === 'sair') { if (CAMPORI) jog.and = null; else if (!tv && jog?.and) concluir(jog.and.m, jog.and.pct); sairDaTela(); }
   sair.returnValue = '';
 };
 let hashAtual = atual;
@@ -420,7 +452,7 @@ const MODOS = {
     extra:() => `<div class="exemplo"><p class="sub">Vistas de frente, do lugar do pelotão:</p><h4>3 bandeiras</h4>${fila(CEN[0])}<h4>4 bandeiras</h4>${fila(CEN[2])}</div>
       <p><b>Como jogar:</b> ${toque() ? 'toque' : 'clique'} na bandeira e depois no mastro${toque() ? '' : ', ou arraste'}. Depois, toque em “Conferir”.</p>`},
 };
-const textoFeito = m => feito(m) ? `✓ Feito: ${feito(m).pct}%` : 'Uma chance só';
+const textoFeito = m => CAMPORI ? `Vale até ${NOTA[m][0]} pontos` : feito(m) ? `✓ Feito: ${feito(m).pct}%` : 'Uma chance só';
 
 function rota() {
   const [modo, jogo] = (atual.slice(1) || 'hub').split('-');
@@ -474,6 +506,7 @@ function explicar(m) {
     ${d.extra()}
     ${feito(m) ? `<p class="feito-msg" id="feito">✓ Feito: ${feito(m).pct}%</p><p class="sub">Você já jogou. Sua pontuação está guardada.</p>`
       : '<button class="btn-p comecar" id="comecar">Começar</button>'}</div>`);
+  if (CAMPORI) app.innerHTML = app.innerHTML.replace(/ Você só tem uma chance!/g, '');
   if (!feito(m)) $('#comecar').onclick = () => comNome(() => ir(`#${m}-jogo`));
 }
 
@@ -562,7 +595,7 @@ function fim(m, pontos, tot, detalhe) {
   concluir(m, pct);
   efeito('fim');
   trocar(() => { tela(`<div class="cartao"><h2>${MODOS[m].nome}: fim!</h2><p class="pct" id="pct" data-pct="${pct}">${pct}%</p><p>${detalhe}</p>
-    <p>Pontuação guardada${jog ? ` para <b>${esc(jog.nome)}</b>` : ''}.</p>${botoesFim()}</div>`);
+    <p>${guardada()}</p>${botoesFim()}</div>`);
   ligarFim(m); placar(pct); });
 }
 

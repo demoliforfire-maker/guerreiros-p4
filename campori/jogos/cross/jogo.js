@@ -46,7 +46,7 @@ let euChave = '';
 // desenha os personagens antes da largada, um por quadro, para não engasgar na corrida
 let fila = [];
 function prepara() {
-  eu = meuVisual(); euChave = `eu-${eu.corte}-${eu.pele}-${eu.cabelo}-${eu.classeId}`;
+  eu = meuVisual(); euChave = 'eu-' + eu.chave;
   const de = (quem, chave, poses) => poses.flatMap(p => Array.from({ length: QUADROS[p] }, (_, i) => () => spr(quem, chave, p, i / QUADROS[p])));
   fila = [...de(eu, euChave, ['correr', 'pular', 'rastejar', 'equilibrar', 'carregar', 'ajoelhar']), ...de(amigos[0], 'a0', ['correr', 'carregar']), ...de(amigos[1], 'a1', ['correr']),
     ...de(CLUBE.convidada, 'convidada', ['festa']), ...amigos.slice(2).flatMap((a, i) => de(a, `a${i + 2}`, ['festa']))];

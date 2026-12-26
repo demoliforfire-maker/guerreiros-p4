@@ -19,35 +19,37 @@ export const sessao = () => guarda.le('sessao'); // { token, jogador }
 export const jogador = () => sessao()?.jogador || null;
 export async function entra(funcao, dados) { // 'entrar' ou 'cadastrar'
   const r = await api(funcao, dados);
-  if (r.token) { guarda.grava('sessao', r); guarda.grava('resultados', {}); await atualiza(); }
+  if (r.token) {
+    const antes = resultados(); // o que a pessoa já tinha feito sem conta vai para a conta nova
+    guarda.grava('sessao', r); guarda.grava('resultados', {});
+    if (funcao === 'cadastrar') for (const jogo of Object.keys(antes)) poeNaFila(r.jogador.id, jogo, recorde(jogo, antes), 0);
+    if (r.jogador.visual) guarda.grava('visualNovo', null);
+    await atualiza();
+  }
   return r;
 }
 export async function sai() { const s = sessao(); guarda.grava('sessao', null); guarda.grava('resultados', null); if (s) await api('sair', { p_token: s.token }); }
-export const resultados = () => guarda.le('resultados', {}) || {}; // { jogo: { treino, valendo } }
-const anota = (jogo, pontos, valendo) => {
-  const r = resultados(), k = valendo ? 'valendo' : 'treino', x = r[jogo] ||= {};
-  x[k] = Math.max(x[k] ?? 0, pontos); guarda.grava('resultados', r);
-};
+export const resultados = () => guarda.le('resultados', {}) || {}; // { jogo: { treino, valendo } }: vale a maior das duas
+export const recorde = (jogo, de = resultados()) => { const x = de[jogo]; return x ? Math.max(x.treino ?? 0, x.valendo ?? 0) : null; };
+const anota = (jogo, pontos) => { const r = resultados(); r[jogo] = { treino: Math.max(recorde(jogo) ?? 0, pontos) }; guarda.grava('resultados', r); };
+const poeNaFila = (de, jogo, pontos, tempoMs) => guarda.grava('fila', [...guarda.le('fila', []), { de, p_jogo: jogo, p_pontos: Math.round(pontos), p_tempo_ms: Math.round(tempoMs), p_valendo: false }]);
 const daFila = id => guarda.le('fila', []).filter(x => x.de === id);
 export async function atualiza() {
   const s = sessao(); if (!s) return;
   await reenvia();
   const r = await api('eu', { p_token: s.token });
-  if (r.jogador) { guarda.grava('sessao', { ...s, jogador: r.jogador }); guarda.grava('resultados', r.resultados); for (const x of daFila(r.jogador.id)) anota(x.p_jogo, x.p_pontos, x.p_valendo); }
+  if (r.jogador) { guarda.grava('sessao', { ...s, jogador: r.jogador }); guarda.grava('resultados', r.resultados); for (const x of daFila(r.jogador.id)) anota(x.p_jogo, x.p_pontos);
+    if (guarda.le('visualNovo')) await salvaVisual(); else if (r.jogador.visual) guarda.grava('visual', r.jogador.visual);
+  }
   else if (!r.rede) guarda.grava('sessao', null); // sessão vencida
 }
 // Cada resultado fica na fila até o banco confirmar: se a internet cair no fim da partida, ele vai depois.
-export async function salva(jogo, pontos, tempoMs, valendo) {
-  anota(jogo, pontos, valendo);
+export async function salva(jogo, pontos, tempoMs) {
+  anota(jogo, Math.round(pontos));
   const s = sessao(); if (!s) return { ok: true, local: true };
-  guarda.grava('fila', [...guarda.le('fila', []), { de: s.jogador.id, p_jogo: jogo, p_pontos: Math.round(pontos), p_tempo_ms: Math.round(tempoMs), p_valendo: valendo }]);
+  poeNaFila(s.jogador.id, jogo, pontos, tempoMs);
   return reenvia();
 }
-// Partida valendo começada e não terminada (saiu, recarregou, acabou a bateria): pode recomeçar uma vez neste aparelho.
-// shortcut: em outro aparelho a conta recomeça; se virar problema, abrir a partida no banco.
-const chaveTentativa = jogo => `${jogador()?.id}:${jogo}`;
-export const tentativas = jogo => guarda.le('tentativas', {})[chaveTentativa(jogo)] || 0;
-export const anotaTentativa = (jogo, n) => guarda.grava('tentativas', { ...guarda.le('tentativas', {}), [chaveTentativa(jogo)]: n });
 let enviando = null;
 export function reenvia() {
   return enviando ||= (async () => {
@@ -67,3 +69,10 @@ export const visual = () => {
   const v = guarda.le('visual', {}) || {}, j = jogador();
   return { corte: 'curto', pele: '#c98a5c', cabelo: '#3a2418', ...v, classe: j?.classe || v.classe || 'amigo' };
 };
+// guarda o personagem na conta (aparece no ranking e nos outros aparelhos)
+export async function salvaVisual() {
+  guarda.grava('visualNovo', true); // até o banco confirmar, vale o deste aparelho
+  const s = sessao(); if (!s) return;
+  const { classe, ...v } = visual(), r = await api('salvar_visual', { p_token: s.token, p_visual: v });
+  if (r.ok) guarda.grava('visualNovo', null), guarda.grava('sessao', { ...s, jogador: { ...s.jogador, visual: v } });
+}

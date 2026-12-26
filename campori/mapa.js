@@ -1,7 +1,7 @@
 // Mapa das 6 missões: trilha com as provas, entrada (login), personagem, ranking e painel do líder.
-import { api, entra, sai, atualiza, sessao, jogador, resultados, visual, guarda } from './comum/conta.js';
+import { api, entra, sai, atualiza, sessao, jogador, recorde, salva, salvaVisual, visual, guarda } from './comum/conta.js';
 import { el, $, meuVisual, calmo } from './comum/moldura.js';
-import { personagem, CLUBE } from './comum/personagem.js';
+import { personagem, cabecinha, CLUBE, CORTES, CORES, ROSTO, CORPO } from './comum/personagem.js';
 import { CLASSES } from './comum/classes.js';
 import * as P from './comum/pintura.js';
 
@@ -9,19 +9,21 @@ const PROVAS = [
   { nome: 'Memória', sub: 'Tiro ao Alvo', h: 'Memória', jogos: [['tiro', 'Tiro ao Alvo da Memória', 75]] },
   { nome: 'Escalada', sub: 'Equipe', h: 'Escalada em Equipe', jogos: [['escalada', 'Escalada em Equipe']] },
   { nome: 'Labirinto', sub: 'e Estilingue', h: 'Labirinto e Estilingue', jogos: [['labirinto', 'Labirinto das Classes'], ['estilingue', 'Estilingue Gigante']] },
-  { nome: 'Uniforme', sub: 'e Bandeiras', h: 'Uniforme e Bandeiras', jogos: [['uniforme', 'Uniforme', 100, '../'], ['bandeiras', 'Bandeiras', 100, '../bandeiras/']] },
+  { nome: 'Uniforme', sub: 'e Bandeiras', h: 'Uniforme e Bandeiras', jogos: [['uniforme', 'Uniforme', 100, '../?campori=1'], ['bandeiras', 'Bandeiras', 100, '../bandeiras/?campori=1']] },
   { nome: 'Foguete', sub: 'e Roleta', h: 'Foguete e Roleta', jogos: [['roleta', 'Roleta e Foguete']] },
   { nome: 'Cross', sub: 'e mais', h: 'Cross e mais', jogos: [['cross', 'Desbrava Cross'], ['mochila', 'Arrumando a Mochila'], ['socorros', 'Primeiros Socorros']] },
 ];
-// os jogos prontos da P4 guardam o placar neles mesmos (link próprio)
-const COM_PLACAR = PROVAS.flatMap(p => p.jogos).filter(j => !j[3]);
+const instalado = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const semBarra = !instalado && !document.documentElement.requestFullscreen;
+const JOGOS = PROVAS.flatMap(p => p.jogos), DEITADOS = ['labirinto', 'estilingue', 'cross'];
 
 // ---------- pontos ----------
+// vale a melhor partida de cada jogo; cada prova vale 100 (média dos jogos dela), a mesma conta do ranking no banco
 const estrelas = (pontos, max = 100) => [.4, .7, .9].filter(m => (pontos ?? 0) >= m * max - 1e-9).length;
 const desenhoEstrelas = n => '★'.repeat(n) + '☆'.repeat(3 - n);
-const melhor = id => { const r = resultados()[id] || {}; return Math.max(r.treino ?? 0, r.valendo ?? 0); };
-const estrelasDa = p => p.jogos.filter(j => !j[3]).reduce((s, [id, , max]) => s + estrelas(melhor(id), max), 0);
-const total = () => COM_PLACAR.reduce((s, [id, , max = 100]) => s + Math.round((resultados()[id]?.valendo ?? 0) * 100 / max), 0);
+const estrelasDa = p => p.jogos.reduce((s, [id, , max]) => s + estrelas(recorde(id), max), 0);
+const nota = p => p.jogos.reduce((s, [id, , max = 100]) => s + (recorde(id) ?? 0) * 100 / max, 0) / p.jogos.length;
+const total = () => Math.round(PROVAS.reduce((s, p) => s + nota(p), 0));
 
 // ---------- cenário ----------
 // coordenadas em "pixel de arte" (1 = 4 px do canvas)
@@ -129,8 +131,7 @@ function pintaEmPe() {
 // ---------- mapa ----------
 const cena = $('cena'), eu = $('eu'), ela = $('ela'), aqui = $('aqui'), fundo = $('fundo');
 const paradas = PROVAS.map((p, i) => el('button', { class: 'parada', onclick: () => vai(i), 'data-p': i + 1 }));
-const selo = el('span', { class: 'selo', 'aria-hidden': true }, 'PRONTO');
-cena.append(...paradas, selo);
+cena.append(...paradas);
 let plano, onde = guarda.le('parada', 0), andando = null, posicao;
 const cacheFundo = {};
 
@@ -154,7 +155,6 @@ function monta() {
   const k = emPe ? 'pe' : 'deitado', arte = cacheFundo[k] ||= emPe ? pintaEmPe() : pintaDeitado();
   fundo.width = arte.width; fundo.height = arte.height; fundo.getContext('2d').drawImage(arte, 0, 0);
   paradas.forEach((b, i) => pos(b, plano.nos[i][0], plano.nos[i][1] + 1));
-  pos(selo, plano.nos[3][0], plano.nos[3][1] - 51);
   for (const c of [eu, ela]) c.style.width = plano.boneco / plano.w * 100 + '%';
   pos(ela, ...plano.ela);
   andando = null; poeEu(lugar(onde));
@@ -162,18 +162,18 @@ function monta() {
 }
 function rotulos() {
   PROVAS.forEach((p, i) => {
-    const b = paradas[i], n = estrelasDa(p), max = p.jogos.filter(j => !j[3]).length * 3;
-    b.replaceChildren(el('b', {}, `P${i + 1} ${p.nome}`), el('small', {}, p.sub), max ? el('span', { class: 'est', 'aria-label': `${n} de ${max} estrelas` }, `★ ${n}/${max}`) : '');
-    b.classList.toggle('atual', i === onde); b.classList.toggle('pronta', i === 3);
+    const b = paradas[i], n = estrelasDa(p), max = p.jogos.length * 3, pts = Math.round(nota(p));
+    b.replaceChildren(el('b', {}, `P${i + 1} ${p.nome}`), el('small', {}, p.sub), el('span', { class: 'est', 'aria-label': `${pts} de 100 pontos, ${n} de ${max} estrelas` }, `${pts} pts · ★ ${n}/${max}`));
+    b.classList.toggle('atual', i === onde);
     b.setAttribute('aria-current', i === onde ? 'location' : 'false');
   });
 }
 function topo() {
   const j = jogador(), pts = total(), est = PROVAS.reduce((s, p) => s + estrelasDa(p), 0);
   $('topo').replaceChildren(
-    el('div', { class: 'chip', id: 'quem' }, j ? j.nome.split(' ')[0] + ' ' : 'Treino ', el('b', {}, j ? j.unidade : '')),
+    el('div', { class: 'chip', id: 'quem' }, j ? j.nome.split(' ')[0] + ' ' : 'Sem conta ', el('b', {}, j ? j.unidade : '')),
     el('h1', {}, '★ Mapa das 6 missões'),
-    el('div', { class: 'chip', id: 'total' }, j ? 'Pontos ' : '', j ? el('b', {}, pts) : '', el('b', {}, ` ★${est}`)));
+    el('div', { class: 'chip', id: 'total' }, 'Pontos ', el('b', {}, pts), el('b', {}, ` ★${est}`)));
 }
 function menu() {
   const j = jogador();
@@ -182,6 +182,7 @@ function menu() {
     el('button', { id: 'm-ranking', onclick: telaRanking }, 'Ranking'),
     j?.tipo === 'lideranca' && el('button', { id: 'm-painel', onclick: telaPainel }, 'Painel do líder'),
     el('button', { id: 'm-sair', onclick: async () => { if (j) { await sai(); guarda.grava('visual', null); } guarda.grava('convidado', null); redesenha(); inicio(); } }, j ? 'Sair' : 'Entrar'),
+    semBarra && el('button', { id: 'm-instalar', onclick: telaInstalar }, 'Tela cheia'),
   ].filter(Boolean));
 }
 function redesenha() { rotulos(); topo(); menu(); quadroEu = ''; }
@@ -202,7 +203,7 @@ function vai(i) {
   if (plano === PLANOS.pe) paradas[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 const cacheBoneco = new Map();
-const desenhoDe = (chave, faz) => cacheBoneco.get(chave) || cacheBoneco.set(chave, faz()).get(chave);
+const desenhoDe = (chave, faz) => (cacheBoneco.size > 400 && cacheBoneco.clear(), cacheBoneco.get(chave)) || cacheBoneco.set(chave, faz()).get(chave);
 function pinta2d(cv, s, espelho) {
   const g = cv.getContext('2d'); g.clearRect(0, 0, 80, 112); g.save(); g.imageSmoothingEnabled = false;
   if (espelho) { g.translate(80, 0); g.scale(-1, 1); }
@@ -212,6 +213,7 @@ function pinta2d(cv, s, espelho) {
 }
 let quadroEu = '', quadroEla = -1, virado = false, previa = null;
 function laco(agora) {
+  if (aberto) return requestAnimationFrame(laco); // com um jogo aberto o mapa descansa
   if (andando) {
     const { pontos, t0, dur, fim } = andando, u = Math.min(1, (agora - t0) / dur), f = u * (pontos.length - 1), k = Math.min(pontos.length - 2, f | 0), a = pontos[k], b = pontos[k + 1];
     if (Math.abs(b[0] - a[0]) > .2) virado = b[0] < a[0];
@@ -219,7 +221,7 @@ function laco(agora) {
     if (u === 1) { andando = null; aqui.hidden = false; quadroEu = ''; fim(); }
   }
   const v = meuVisual(), n = andando ? Math.floor(agora / 70) % 8 : Math.floor(agora / 260) % 10, pose = andando ? 'correr' : 'frente';
-  const chave = [v.corte, v.pele, v.cabelo, v.classe, pose, n, andando && virado].join();
+  const chave = [v.chave, pose, n, andando && virado].join();
   if (chave !== quadroEu) { quadroEu = chave; pinta2d(eu, desenhoDe(chave, () => personagem(v, pose, { t: andando ? n / 8 : n / 10 })), andando && virado); }
   // alguém querido acenando no acampamento
   const m = calmo ? 0 : Math.floor(agora / 420) % 2;
@@ -252,16 +254,46 @@ const fecha = (texto = 'Voltar ao mapa') => el('button', { class: 'fecha', oncli
 
 function telaProva(i) {
   const p = PROVAS[i];
-  abre('prova', el('p', { class: 'rotulo' }, `Prova ${i + 1}`), el('h2', {}, p.h),
+  abre('prova', el('p', { class: 'rotulo' }, `Prova ${i + 1} · ${Math.round(nota(p))} de 100 pontos`), el('h2', {}, p.h),
     p.jogos.map(([id, nome, max = 100, link]) => {
-      const r = resultados()[id] || {}, n = estrelas(melhor(id), max);
-      return el('a', { class: 'botao jogo', href: link || `jogos/${id}/`, 'data-jogo': id }, el('b', {}, nome),
-        link ? el('span', {}, 'Placar no próprio jogo') : [
-          el('span', { class: 'estrelas', role: 'img', 'aria-label': `${n} de 3 estrelas` }, desenhoEstrelas(n)),
-          el('span', {}, `Melhor treino: ${r.treino ?? '—'} · Valendo: ${r.valendo ?? '—'}${max === 100 ? '' : ` (de ${max})`}`)]);
+      const r = recorde(id), n = estrelas(r, max), href = link || `jogos/${id}/`;
+      return el('a', { class: 'botao jogo', href, 'data-jogo': id, onclick: e => { e.preventDefault(); abreJogo(id, nome, href); } }, el('b', {}, nome),
+        el('span', { class: 'estrelas', role: 'img', 'aria-label': `${n} de 3 estrelas` }, desenhoEstrelas(n)), el('span', {}, r === null ? 'Você ainda não jogou' : `Seu recorde: ${r} de ${max}`));
     }), fecha());
   tela.querySelector('.jogo').focus();
 }
+
+// ---------- jogo por dentro da plataforma ----------
+// O jogo abre num quadro por cima do mapa: a página não troca e a tela cheia continua.
+let aberto = null;
+const telaCheia = () => { if (instalado || document.fullscreenElement) return Promise.resolve(); try { return Promise.resolve(document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {}); } catch { return Promise.resolve(); } };
+function abreJogo(id, nome, href) {
+  if (aberto) return;
+  telaCheia().then(() => { if (aberto && DEITADOS.includes(id)) screen.orientation?.lock?.('landscape')?.catch(() => {}); });
+  aberto = el('iframe', { id: 'jogo', src: href, title: nome, allow: 'fullscreen; autoplay' });
+  tela.close(); $('app').inert = true; document.body.append(aberto); aberto.focus();
+  history.pushState({ jogo: id }, '');
+}
+function fechaJogo() {
+  if (!aberto) return;
+  aberto.remove(); aberto = null; try { screen.orientation?.unlock?.(); } catch {}
+  $('app').inert = false; redesenha(); sincroniza(); paradas[onde].focus({ preventScroll: true });
+}
+addEventListener('popstate', fechaJogo); // o "voltar" do celular fecha o jogo
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !aberto || e.source !== aberto.contentWindow) return;
+  const m = e.data || {};
+  if (m.campori === 'sair') history.back();
+  // Uniforme e Bandeiras não conhecem a conta: mandam o resultado para cá
+  if (m.campori === 'resultado' && ['uniforme', 'bandeiras'].includes(m.jogo) && m.pontos >= 0 && m.pontos <= 100) salva(m.jogo, m.pontos, +m.tempo_ms || 0);
+});
+// o iPhone não deixa a página esconder a barra: só aberta pelo ícone da Tela de Início
+function telaInstalar() {
+  abre('instalar', el('h2', {}, 'Jogar em tela cheia'), el('p', {}, 'No iPhone, a barra do navegador só some abrindo o jogo por um ícone:'),
+    el('ol', { class: 'passos' }, ['Toque no botão Compartilhar do Safari (o quadrado com a seta para cima).', 'Escolha “Adicionar à Tela de Início”.', 'Abra o jogo pelo ícone novo e entre com seu nome e PIN.'].map(x => el('li', {}, x))), fecha());
+}
+// no celular, o primeiro toque já esconde a barra do navegador
+if (matchMedia('(pointer: coarse)').matches) addEventListener('click', telaCheia);
 
 // ---------- entrada ----------
 const entrada = $('porta'), campos = { tipo: 'desbravador', nome: '', unidade: '', classe: '', funcao: '', pin: '', codigo: '' };
@@ -294,14 +326,14 @@ function abreEntrada(modo) {
     campo(novo ? 'Crie um PIN de 4 números' : 'PIN (4 números)', 'pin', { type: 'password', inputmode: 'numeric', autocomplete: novo ? 'new-password' : 'current-password', maxlength: 4 }),
     novo && campo(lider ? 'Código da liderança' : 'Código do clube (peça ao seu líder)', 'codigo', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }),
     erro, manda,
-    el('button', { id: 'sem-conta', onclick: telaClasse }, 'Jogar sem entrar (treino)')));
+    el('button', { id: 'sem-conta', onclick: telaClasse }, 'Jogar sem conta (não conta no ranking)')));
 
   if (unidades) poeAviso(); else api('unidades').then(r => {
     if (!aviso.isConnected) return;
     if (Array.isArray(r)) { unidades = r; selUnidade.querySelector('select').append(...r.filter(cabe).map(u => el('option', { value: u, selected: campos.unidade === u }, u))); poeAviso(); }
-    else aviso.textContent = (r.erro || 'Não deu para falar com o cadastro.') + ' Você pode tocar em “Jogar sem entrar” e treinar agora.';
+    else aviso.textContent = (r.erro || 'Não deu para falar com o cadastro.') + ' Você pode tocar em “Jogar sem conta” agora.';
   });
-  function poeAviso() { aviso.textContent = unidades.length ? '' : 'Peça ao líder para cadastrar as unidades. Enquanto isso, dá para treinar.'; }
+  function poeAviso() { aviso.textContent = unidades.length ? '' : 'Peça ao líder para cadastrar as unidades. Enquanto isso, dá para jogar sem conta.'; }
 
   async function envia() {
     if (manda.disabled) return;
@@ -315,12 +347,12 @@ function abreEntrada(modo) {
     manda.disabled = false; manda.textContent = novo ? 'Criar minha conta' : 'Entrar';
     if (!r.token) { erro.textContent = r.erro || 'Não deu certo. Tente de novo.'; return erro.scrollIntoView({ block: 'nearest' }); }
     campos.pin = campos.codigo = '';
-    entrou();
+    entrou(); if (!escolheu()) telaPersonagem();
   }
 }
 function telaClasse() {
   entrada.replaceChildren(el('div', { class: 'ficha painel' }, el('h2', { class: 'centro' }, 'Qual é a sua classe?'),
-    el('p', { class: 'aviso' }, 'No treino nada vai para o ranking.'),
+    el('p', { class: 'aviso' }, 'Sem conta, seus pontos não vão para o ranking. Ao criar a conta depois, eles entram.'),
     el('div', { class: 'classes' }, CLASSES.map(c => el('button', { 'data-classe': c.id, style: `border-left-color:${c.cor}`, onclick: () => {
       guarda.grava('visual', { ...guarda.le('visual', {}), classe: c.id }); guarda.grava('convidado', true); entrou();
     } }, c.nome))),
@@ -330,69 +362,100 @@ function telaClasse() {
 function entrou() { entrada.hidden = true; entrada.replaceChildren(); $('app').inert = false; redesenha(); }
 
 // ---------- meu personagem ----------
-const PRONTOS = [ // corte, pele, cabelo, nome
-  ['curto', '#c98a5c', '#3a2418', 'Curtinho'], ['topete', '#f6c9a0', '#a9763e', 'Topete'], ['franja', '#e0ab7c', '#1c1418', 'Franja'], ['cacheado', '#8a5334', '#1c1418', 'Cacheadinho'], ['trancas', '#66391f', '#1c1418', 'Tranças'],
-  ['longo', '#e0ab7c', '#3a2418', 'Comprido'], ['liso', '#c98a5c', '#1c1418', 'Liso longo'], ['ondulado', '#fad3b4', '#d8ae60', 'Ondulado'], ['cachos', '#8a5334', '#3a2418', 'Cachos soltos'], ['puffs', '#66391f', '#1c1418', 'Coquinhos'],
-];
-const TONS = [['#fad3b4', 'muito claro'], ['#f6c9a0', 'claro'], ['#e0ab7c', 'médio claro'], ['#c98a5c', 'médio'], ['#8a5334', 'escuro'], ['#66391f', 'muito escuro']];
-const FIOS = [['#1c1418', 'preto'], ['#3a2418', 'castanho escuro'], ['#6e4528', 'castanho'], ['#a9763e', 'castanho claro'], ['#d8ae60', 'loiro'], ['#a8452a', 'ruivo']];
 const escolheu = () => !!guarda.le('visual', {})?.corte;
+let abaVisual = 'Cabelo';
 function telaPersonagem(depois) {
-  const cv = el('canvas', { class: 'previa-grande', width: 80, height: 112, role: 'img', 'aria-label': 'Seu personagem' });
-  const muda = novo => { guarda.grava('visual', { ...visual(), ...novo }); marca(); };
-  const cartas = PRONTOS.map(([corte, pele, cabelo, nome]) => el('button', { 'data-corte': corte, 'aria-label': nome, onclick: () => { if (visual().corte !== corte) muda({ corte, pele, cabelo }); } }, el('canvas', { width: 58, height: 94 })));
-  const cores = (chave, ops) => ops.map(([v, nome]) => el('button', { ['data-' + chave]: v, style: `background:${v}`, 'aria-label': nome, onclick: () => muda({ [chave]: v }) }));
-  const peles = cores('pele', TONS), fios = cores('cabelo', FIOS);
+  const primeira = !escolheu(), cv = el('canvas', { class: 'previa-grande', width: 80, height: 112, role: 'img', 'aria-label': 'Seu personagem' }), opcoes = el('div', { class: 'opcoes' }), jaTem = !jogador() && depois;
+  let mudou = primeira;
+  const muda = novo => { guarda.grava('visual', { ...visual(), ...novo }); mudou = true; pintaOpcoes(); };
   const grupo = (titulo, classe, botoes) => el('fieldset', { class: 'grupo' }, el('legend', {}, titulo), el('div', { class: classe }, botoes));
-  // a carta escolhida mostra as cores atuais; as outras, as cores de fábrica
-  function marca() {
-    const v = visual(), classe = meuVisual().classe;
-    cartas.forEach((b, i) => {
-      const [corte, pele, cabelo] = PRONTOS[i], eu = corte === v.corte, c = eu ? { corte, pele: v.pele, cabelo: v.cabelo } : { corte, pele, cabelo };
-      b.setAttribute('aria-pressed', String(eu));
-      const x = b.firstChild.getContext('2d'); x.clearRect(0, 0, 58, 94); x.drawImage(personagem({ ...c, classe }, 'frente', { t: 0 }), -11, -18);
-    });
-    for (const [bs, chave] of [[peles, 'pele'], [fios, 'cabelo']]) for (const b of bs) { const sim = b.dataset[chave] === v[chave]; b.setAttribute('aria-pressed', String(sim)); b.textContent = sim ? '✓' : ''; }
+  const cores = chave => grupo(CORES[chave][0], 'cores', CORES[chave][1].map(([v, nome]) => el('button', { ['data-' + chave]: v, style: `background:${v}`, 'aria-label': nome, onclick: () => muda({ [chave]: v }) })));
+  // cada ficha mostra o próprio jogador com aquela opção
+  const fichas = (titulo, chave, ops, corpo) => grupo(titulo, 'cartas' + (corpo ? ' corpo' : ''), Object.entries(ops).map(([v, nome]) => el('button', { ['data-' + chave]: v, onclick: () => muda({ [chave]: v }) }, el('canvas', corpo ? { width: 80, height: 112 } : { width: 56, height: 56 }), el('span', {}, nome))));
+  const ABAS = {
+    Cabelo: () => [cores('cabelo'), ...Object.entries(CORTES).map(([t, ops]) => fichas(t, 'corte', ops))],
+    Rosto: () => [cores('pele'), cores('iris'), ...Object.entries(ROSTO).map(([k, [t, ops]]) => fichas(t, k, ops))],
+    Corpo: () => Object.entries(CORPO).map(([k, [t, ops]]) => fichas(t, k, ops, true)),
+  };
+  const abas = Object.keys(ABAS).map(a => el('button', { id: 'v-' + a.toLowerCase(), onclick: () => { abaVisual = a; troca(); } }, a));
+  function troca() { abas.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === abaVisual))); opcoes.replaceChildren(...ABAS[abaVisual]()); pintaOpcoes(); }
+  function pintaOpcoes() {
+    const v = meuVisual(), padrao = { iris: CORES.iris[1][0][0], ...Object.fromEntries(Object.entries(ROSTO).map(([k, [, o]]) => [k, Object.keys(o)[0]])), altura: 'media', corpo: 'medio' };
+    for (const b of opcoes.querySelectorAll('button')) {
+      const [[k, valor]] = Object.entries(b.dataset), sim = (v[k] ?? padrao[k]) === valor, c = b.querySelector('canvas');
+      b.setAttribute('aria-pressed', String(sim));
+      if (!c) { b.textContent = sim ? '✓' : ''; continue; }
+      const g = c.getContext('2d'), com = { ...v, [k]: valor }; g.clearRect(0, 0, c.width, c.height);
+      if (k in ROSTO) { g.imageSmoothingEnabled = false; g.drawImage(cabecinha(com), 14, 24, 28, 28, 0, 0, 56, 56); }
+      else g.drawImage(c.width === 56 ? cabecinha(com) : personagem(com, 'frente', { t: 0 }), 0, 0);
+    }
   }
-  abre('visual', el('h2', {}, 'Escolha o seu personagem'), el('div', { class: 'duas' }, cv, el('div', { class: 'opcoes' },
-    grupo('Personagem', 'cartas', cartas), grupo('Tom de pele', 'cores', peles), grupo('Cor do cabelo', 'cores', fios))),
+  const painel = abre('visual', el('div', { class: 'cabeca' }, el('h2', {}, primeira ? 'Crie o seu personagem' : 'Meu personagem'), jaTem ? el('button', { id: 'ja-tenho', onclick: () => { mudou = false; tela.close(); } }, 'Já tenho conta') : null), el('div', { class: 'duas' }, el('div', { class: 'lado' }, cv, el('div', { class: 'abas' }, abas)), opcoes),
     el('button', { class: 'principal fim', onclick: () => tela.close() }, 'É este!'));
-  marca();
-  tela.addEventListener('close', () => { if (!escolheu()) muda({}); depois?.(); }, { once: true });
+  troca(); painel.scrollTop = 0;
+  tela.addEventListener('close', () => { if (mudou) { guarda.grava('visual', visual()); salvaVisual(); } redesenha(); depois?.(); }, { once: true });
   let antes = '';
   previa = agora => {
-    const v = meuVisual(), n = Math.floor(agora / 220) % 12, chave = [v.corte, v.pele, v.cabelo, v.classe, n].join();
-    if (chave !== antes) { antes = chave; pinta2d(cv, desenhoDe('p' + chave, () => personagem(v, 'frente', { t: n / 12 }))); }
+    const v = meuVisual(), n = Math.floor(agora / 220) % 12, chave = v.chave + n + abaVisual;
+    if (chave !== antes) { antes = chave; pinta2d(cv, desenhoDe('p' + chave, () => { const s = personagem(v, 'frente', { t: n / 12 }); if (abaVisual !== 'Rosto') return s; const z = el('canvas', { width: 80, height: 112 }), g = z.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 16, 12, 48, 67.2, 0, 0, 80, 112); return z; })); }
   };
 }
 
 // ---------- ranking ----------
-let aba = '', jogoRanking = 'tiro';
+let aba = 'jogadores', jogoRanking = '';
+const cacheCabeca = new Map();
+const cabeca = (v, classe = '') => { const k = JSON.stringify(v); if (!cacheCabeca.has(k)) cacheCabeca.set(k, cabecinha(v || {})); const c = el('canvas', { class: 'cabecinha ' + classe, width: 56, height: 56, 'aria-hidden': true }); c.getContext('2d').drawImage(cacheCabeca.get(k), 0, 0); return c; };
 function telaRanking() {
-  const lista = el('div', {}, el('p', { class: 'aviso' }, 'Carregando o ranking…'));
-  const b = (v, t) => el('button', { id: 'r-' + (v || 'todos'), onclick: () => { aba = v; carrega(); } }, t);
-  const bs = [b('', 'Desbravadores'), b('unidades', 'Unidades')];
-  const sel = el('select', { id: 'r-jogo', 'aria-label': 'Ranking por jogo', onchange: e => { aba = 'jogo'; jogoRanking = e.target.value; carrega(); } },
-    el('option', { value: '', disabled: true }, 'Por jogo…'), COM_PLACAR.map(([id, nome]) => el('option', { value: id }, nome)));
-  abre('cheia', el('div', { class: 'cabeca' }, el('h2', {}, '🏆 Ranking do clube'), fecha('Voltar')), el('div', { class: 'abas' }, bs, sel), lista);
-  let pedido = 0;
-  async function carrega() {
-    bs.forEach((x, i) => x.setAttribute('aria-pressed', String(aba === ['', 'unidades'][i])));
-    sel.value = aba === 'jogo' ? jogoRanking : '';
-    const meu = ++pedido, qual = aba, r = await api('ranking', { p_jogo: qual === 'jogo' ? jogoRanking : null });
-    if (meu !== pedido || !lista.isConnected) return;
-    if (r.erro) return lista.replaceChildren(el('p', { class: 'aviso' }, r.rede ? 'Sem ligação com o ranking agora. Ele tenta de novo sozinho.' : r.erro));
-    const j = jogador(), linhas = (qual === 'unidades' ? r.unidades : r.jogadores) || [];
-    if (!linhas.length) return lista.replaceChildren(el('p', { class: 'aviso' }, 'Ninguém marcou ponto valendo ainda. Quem vai ser o primeiro?'));
-    lista.replaceChildren(el('ol', { class: 'placar' }, linhas.map((x, i) => {
-      const meuItem = j && (qual === 'unidades' ? x.unidade === j.unidade : x.nome === j.nome.split(' ')[0] && x.unidade === j.unidade && j.tipo === 'desbravador');
-      return el('li', { class: meuItem ? 'eu' : null }, el('span', { class: 'pos' }, `${i + 1}º`),
-        el('span', { class: 'quem' }, qual === 'unidades' ? x.unidade : x.nome, el('small', {}, qual === 'unidades' ? `média de ${x.jogadores} ${x.jogadores === 1 ? 'desbravador' : 'desbravadores'}` : x.unidade)),
-        el('span', { class: 'pts' }, x.pontos));
-    })));
+  const lista = el('ol', { class: 'placar' }), aviso = el('p', { class: 'aviso', role: 'status' }, 'Carregando o ranking…'), linhas = new Map();
+  const bs = [['jogadores', 'Desbravadores'], ['unidades', 'Unidades'], ['lideres', 'Liderança']].map(([v, t]) => el('button', { id: 'r-' + v, onclick: () => { aba = v; if (v === 'unidades') sel.value = jogoRanking; lista.replaceChildren(); linhas.clear(); mostra(); } }, t));
+  const sel = el('select', { id: 'r-jogo', 'aria-label': 'Ver pontos de', onchange: e => { jogoRanking = e.target.value; dados = null; lista.replaceChildren(); linhas.clear(); carrega(); } },
+    el('option', { value: '' }, 'Total das provas'), JOGOS.map(([id, nome]) => el('option', { value: id }, nome)));
+  sel.value = jogoRanking;
+  abre('cheia', el('div', { class: 'cabeca' }, el('h2', {}, '🏆 Ranking do clube'), fecha('Voltar')), el('div', { class: 'abas' }, bs, sel), aviso, lista);
+  let dados = null, pedido = 0;
+  function mostra() {
+    bs.forEach(b => b.setAttribute('aria-pressed', String(b.id === 'r-' + aba)));
+    if (!dados) return;
+    const j = jogador(), itens = dados[aba] || [], maior = Math.max(1, ...itens.map(x => x.pontos));
+    aviso.textContent = itens.length ? '' : 'Ninguém marcou ponto aqui ainda. Quem vai ser o primeiro?';
+    const antes = new Map([...linhas].map(([k, li]) => [k, li.getBoundingClientRect().top])), vistos = new Set();
+    itens.forEach((x, i) => {
+      const k = aba + (x.chave || x.unidade + (x.nome || '')); vistos.add(k);
+      let li = linhas.get(k);
+      if (!li) {
+        const caras = aba === 'unidades' ? (dados.jogadores || []).filter(q => q.unidade === x.unidade).slice(0, 3).map(q => cabeca(q.visual)) : [cabeca(x.visual)];
+        linhas.set(k, li = el('li', {}, el('span', { class: 'pos' }), el('span', { class: 'caras' }, caras), el('span', { class: 'quem' }, x.nome || x.unidade, el('small', {})), el('span', { class: 'pts' }, '0'), el('i', { class: 'barra' })));
+        li.dataset.visual = JSON.stringify(x.visual);
+      } else if (aba !== 'unidades' && li.dataset.visual !== JSON.stringify(x.visual)) { li.dataset.visual = JSON.stringify(x.visual); li.querySelector('.caras').replaceChildren(cabeca(x.visual)); }
+      li.classList.toggle('eu', !!j && (aba === 'unidades' ? x.unidade === j.unidade : !!x.chave && x.chave === j.chave));
+      li.querySelector('.pos').textContent = ['🥇', '🥈', '🥉'][i] || `${i + 1}º`;
+      li.querySelector('small').textContent = aba === 'unidades' ? `média de ${x.jogadores} ${x.jogadores === 1 ? 'pessoa' : 'pessoas'}` : x.unidade;
+      li.querySelector('.barra').style.width = Math.max(2, x.pontos / maior * 100) + '%';
+      contaAte(li.querySelector('.pts'), x.pontos);
+      if (lista.children[i] !== li) lista.insertBefore(li, lista.children[i] || null);
+    });
+    for (const [k, li] of linhas) if (!vistos.has(k)) { li.remove(); linhas.delete(k); }
+    // quem passou alguém desliza até o lugar novo
+    if (!calmo) for (const [k, li] of linhas) {
+      const de = antes.get(k), dy = de === undefined ? 30 : de - li.getBoundingClientRect().top;
+      if (dy) li.animate([{ transform: `translateY(${dy}px)`, opacity: de === undefined ? 0 : 1, zIndex: dy > 0 ? 2 : 1 }, { transform: 'none', opacity: 1, zIndex: dy > 0 ? 2 : 1 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (de !== undefined && dy > 4) li.animate([{ background: '#b9eca0' }, {}], 1600);
+    }
   }
-  carrega();
-  relogio = setInterval(() => { if (!document.hidden) carrega(); }, 20000);
+  async function carrega() {
+    const meu = ++pedido, r = await api('ranking', { p_jogo: jogoRanking || null });
+    if (meu !== pedido || !lista.isConnected) return;
+    if (r.erro) { aviso.textContent = r.rede ? 'Sem ligação com o ranking agora. Ele tenta de novo sozinho.' : r.erro; return; }
+    dados = r; mostra();
+  }
+  mostra(); carrega();
+  relogio = setInterval(() => { if (!document.hidden) carrega(); }, 6000);
+}
+function contaAte(e, fim) { // os números sobem na tela
+  const ini = +e.textContent || 0, t0 = performance.now(); if (ini === fim) return;
+  if (calmo) { e.textContent = fim; return; }
+  const passo = t => { const u = Math.min(1, (t - t0) / 700); e.textContent = Math.round(ini + (fim - ini) * (1 - (1 - u) ** 3)); if (u < 1 && e.isConnected) requestAnimationFrame(passo); else e.textContent = fim; };
+  requestAnimationFrame(passo);
 }
 
 // ---------- painel do líder ----------
@@ -403,10 +466,10 @@ async function telaPainel() {
   if (!corpo.isConnected) return;
   if (!Array.isArray(r)) return corpo.replaceChildren(el('p', { class: 'erro' }, r.erro || 'Não deu para carregar.'));
   const classe = id => CLASSES.find(c => c.id === id)?.nome || '—';
-  corpo.replaceChildren(el('p', {}, `${r.length} no clube. Em cada jogo: melhor / valendo.`), el('div', { class: 'rolagem', tabindex: 0 }, el('table', {},
-    el('thead', {}, el('tr', {}, ['Nome', 'Unidade', 'Classe', ...COM_PLACAR.map(j => j[1]), 'PIN'].map(t => el('th', { scope: 'col' }, t)))),
+  corpo.replaceChildren(el('p', {}, `${r.length} no clube. O número é a melhor partida de cada jogo, que é a que vale no ranking.`), el('div', { class: 'rolagem', tabindex: 0 }, el('table', {},
+    el('thead', {}, el('tr', {}, ['Nome', 'Unidade', 'Classe', ...JOGOS.map(j => j[1]), 'PIN'].map(t => el('th', { scope: 'col' }, t)))),
     el('tbody', {}, r.map(x => el('tr', {}, el('th', { scope: 'row' }, x.nome), el('td', {}, x.unidade), el('td', {}, x.tipo === 'lideranca' ? 'Liderança' : classe(x.classe)),
-      COM_PLACAR.map(([id]) => { const d = x.jogos?.[id]; return el('td', {}, d ? `${d.melhor} / ${d.valendo ?? '—'}` : '—'); }),
+      JOGOS.map(([id]) => { const d = x.jogos?.[id]; return el('td', {}, d ? `${d.melhor} (${d.partidas}×)` : '—'); }),
       el('td', {}, x.tipo === 'desbravador' && el('button', { class: 'pin', onclick: () => trocaPin(x) }, 'Trocar PIN'))))))));
 }
 function trocaPin(x) {
@@ -424,7 +487,7 @@ function trocaPin(x) {
 
 // ---------- começo ----------
 // quem chega neste aparelho escolhe o personagem antes de tudo; depois entra ou treina
-function inicio() { if (escolheu()) abreEntrada('entrar'); else telaPersonagem(() => abreEntrada('entrar')); }
+function inicio() { if (escolheu()) abreEntrada('entrar'); else telaPersonagem(() => { if (!jogador()) abreEntrada('entrar'); }); }
 monta(); redesenha();
 addEventListener('resize', monta);
 requestAnimationFrame(laco);

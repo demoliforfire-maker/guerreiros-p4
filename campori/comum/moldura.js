@@ -1,6 +1,6 @@
-// Moldura comum dos jogos: tela inicial (treino ou valendo), placar, avisos, pergunta, resultado e envio da pontuação.
+// Moldura comum dos jogos: tela inicial, placar, avisos, pergunta, resultado e envio da pontuação.
 import { CLASSES } from './classes.js';
-import { jogador, resultados, salva, visual, tentativas, anotaTentativa } from './conta.js';
+import { jogador, recorde, salva, visual } from './conta.js';
 import { sorteia } from './perguntas.js';
 import { som, liga, alternaMudo, estaMudo } from './som.js';
 export const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,20 +16,20 @@ export function botaoSom() {
   const pinta = () => { b.textContent = estaMudo() ? '🔇' : '🔊'; b.setAttribute('aria-label', estaMudo() ? 'Ligar o som' : 'Desligar o som'); };
   pinta(); return b;
 }
-export const meuVisual = () => { const v = visual(); return { ...v, classe: CLASSES.find(c => c.id === v.classe).cor, classeId: v.classe }; };
+export const meuVisual = () => { const v = visual(); return { ...v, chave: Object.values(v).join(), classe: CLASSES.find(c => c.id === v.classe).cor, classeId: v.classe }; };
 
 /* jogo({ id, prova, titulo, maximo, como: ['frase', …], deitado, previa(canvas)?, comeca(J), sai()? })
    id: o do banco. comeca(J) roda a cada partida (tem de zerar tudo). Chame J.fim(pontos, …) uma vez, no fim. */
 export function jogo(def) {
   const raiz = document.body, hud = el('div', { id: 'hud', hidden: true }), aviso = el('div', { id: 'aviso', role: 'status', hidden: true }), folha = el('section', { id: 'folha' });
-  const casa = el('a', { id: 'casa', class: 'redondo', href: '../../', 'aria-label': 'Voltar ao mapa', onclick: e => {
-    if (valendo && !acabou && !confirm(tentativas(def.id) > 1 ? 'Se sair agora, você perde a sua chance valendo ponto. Sair?' : 'Esta partida está valendo. Se sair agora, só poderá recomeçar mais uma vez. Sair?')) e.preventDefault();
-  } }, '🏠');
+  // dentro da plataforma (iframe) quem fecha é o mapa; aberto sozinho, é um link comum
+  const volta = parent === window ? {} : { onclick: e => { e.preventDefault(); parent.postMessage({ campori: 'sair' }, location.origin); } };
+  const casa = el('a', { id: 'casa', class: 'redondo', href: '../../', 'aria-label': 'Voltar ao mapa', ...volta }, '🏠');
   raiz.append(hud, aviso, folha, casa, botaoSom());
   if (def.deitado) raiz.append(el('div', { id: 'girar' }, el('p', {}, '📱 Vire o celular de lado para jogar')));
-  let valendo = false, inicio = 0, parado = 0, desdePausa = 0, avisoT = 0, acabou = true;
+  let inicio = 0, parado = 0, desdePausa = 0, avisoT = 0, acabou = true;
   const J = {
-    get valendo() { return valendo; }, get jogando() { return !acabou; },
+    get jogando() { return !acabou; },
     // placar: J.placar({ Tempo: '0:24', Pontos: 30 })
     placar(o) {
       for (const [k, v] of Object.entries(o)) {
@@ -58,31 +58,27 @@ export function jogo(def) {
     async fim(pontos, { titulo = 'Fim da partida', dica = '', linhas = [], extra = null } = {}) {
       if (acabou) return; acabou = true; aviso.hidden = true;
       pontos = Math.max(0, Math.min(def.maximo, Math.round(pontos)));
-      const estado = el('p', { class: 'estado', role: 'status' }, valendo || jogador() ? 'Salvando…' : '');
+      const antes = recorde(def.id), novo = antes === null || pontos > antes, estado = el('p', { class: 'estado', role: 'status' }, jogador() ? 'Salvando…' : '');
       hud.hidden = true; raiz.dataset.fase = 'fim';
-      const de = valendo; valendo = false; if (de) anotaTentativa(def.id, 0);
-      mostra(el('p', { class: 'rotulo' }, de ? 'Resultado valendo' : 'Resultado do treino'), el('div', { class: 'grande' }, pontos), el('p', {}, `de ${def.maximo} pontos`), el('h2', {}, titulo),
+      mostra(el('p', { class: 'rotulo' }, novo ? 'Novo recorde!' : 'Resultado'), el('div', { class: 'grande' }, pontos), el('p', {}, `de ${def.maximo} pontos` + (novo ? '' : ` · seu recorde: ${antes}`)), el('h2', {}, titulo),
         linhas.length ? el('dl', {}, linhas.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))) : null, extra, dica && el('p', { class: 'dica' }, dica), estado,
-        el('button', { class: 'principal', onclick: () => comeca(false) }, 'Jogar de novo'), el('a', { class: 'botao', href: '../../' }, 'Voltar ao mapa'));
-      const r = await salva(def.id, pontos, performance.now() - inicio - parado, de);
-      estado.textContent = r.local ? 'Entre com seu nome no mapa para valer no ranking.' : r.ok ? (de ? 'Pontuação no ranking!' : 'Treino guardado.') : r.rede ? 'Sem conexão: o resultado será enviado quando você abrir o mapa.' : /Entre de novo/.test(r.erro) ? 'Resultado guardado. Volte ao mapa e entre de novo para ele ser enviado.' : /Espere/.test(r.erro) ? 'Resultado guardado. Ele será enviado quando você abrir o mapa.' : r.erro;
+        el('button', { class: 'principal', onclick: comeca }, 'Jogar de novo'), el('a', { class: 'botao', href: '../../', ...volta }, 'Voltar ao mapa'));
+      const r = await salva(def.id, pontos, performance.now() - inicio - parado);
+      estado.textContent = r.local ? 'Entre com seu nome no mapa para contar no ranking.' : r.ok ? (novo ? 'Seus pontos já estão no ranking!' : 'No ranking vale o seu recorde.') : r.rede ? 'Sem conexão: os pontos serão enviados quando você abrir o mapa.' : /Entre de novo/.test(r.erro) ? 'Pontos guardados. Volte ao mapa e entre de novo para eles serem enviados.' : /Espere/.test(r.erro) ? 'Pontos guardados. Eles serão enviados quando você abrir o mapa.' : r.erro;
     },
   };
   function mostra(...x) { folha.replaceChildren(el('div', { class: 'painel' }, x)); folha.hidden = false; folha.scrollTop = 0; folha.querySelector('.principal')?.focus({ preventScroll: true }); }
-  function comeca(v) {
-    liga(); som.clique(); if (v) anotaTentativa(def.id, tentativas(def.id) + 1); valendo = v; acabou = false; inicio = performance.now(); parado = 0;
+  function comeca() {
+    liga(); som.clique(); acabou = false; inicio = performance.now(); parado = 0;
     hud.replaceChildren(); hud.hidden = false; folha.hidden = true; raiz.querySelectorAll('#pergunta').forEach(p => p.remove()); raiz.dataset.fase = 'jogo';
     def.comeca(J);
   }
   function capa() {
     raiz.dataset.fase = 'inicio'; hud.hidden = true;
-    const j = jogador(), feito = resultados()[def.id]?.valendo, usadas = tentativas(def.id), cv = def.previa && el('canvas', { class: 'previa', 'aria-hidden': true });
-    const confirma = () => mostra(el('h2', {}, 'Valendo ponto!'), el('p', {}, usadas ? 'Sua partida valendo parou no meio. Esta é a última vez que dá para recomeçar.' : 'Você só tem uma chance neste jogo. O resultado vai para o ranking do clube.'),
-      el('button', { class: 'principal', onclick: () => comeca(true) }, 'Estou pronto'), el('button', { onclick: capa }, 'Treinar mais'));
+    const feito = recorde(def.id), cv = def.previa && el('canvas', { class: 'previa', 'aria-hidden': true });
     mostra(el('p', { class: 'rotulo' }, `Prova ${def.prova} · Guerreiros de Davi`), el('h1', {}, def.titulo), cv, el('ul', { class: 'como' }, def.como.map(x => el('li', {}, x))),
-      el('button', { class: 'principal', onclick: () => comeca(false) }, 'Treinar'),
-      j && j.tipo === 'desbravador' && (feito ?? null) === null && usadas < 2 ? el('button', { onclick: confirma }, 'Valendo ponto') : null,
-      el('p', { class: 'estado' }, feito !== undefined && feito !== null ? `Seu resultado valendo: ${feito} pontos` : j ? (usadas > 1 ? 'Sua partida valendo parou no meio duas vezes. Agora é só treino.' : '') : 'Para valer no ranking, entre com seu nome no mapa.'));
+      el('button', { class: 'principal', onclick: comeca }, 'Jogar'),
+      el('p', { class: 'estado' }, !jogador() ? 'Para contar no ranking, entre com seu nome no mapa.' : feito === null ? 'Vale a sua melhor partida no ranking.' : `Seu recorde: ${feito} pontos. Jogue de novo para subir no ranking!`));
     if (cv) def.previa(cv);
   }
   addEventListener('visibilitychange', () => { if (document.hidden) desdePausa = performance.now(); else if (desdePausa) { parado += performance.now() - desdePausa; desdePausa = 0; } });

@@ -225,7 +225,7 @@ function desenha(g, v) {
   }
   // quem socorre chega andando e ajoelha
   const eu = meuVisual(), k = S.chega, ex = cx + 30 * esc + (1 - k) * v.w * .5;
-  const eus = k < 1 ? anima(`vem:${eu.corte}${eu.classeId}`, 8, t * 1.5, u => personagem(eu, 'correr', { t: u })) : sprite(`aj:${eu.corte}${eu.classeId}`, () => personagem(eu, 'ajoelhar'));
+  const eus = k < 1 ? anima('vem:' + eu.chave, 8, t * 1.5, u => personagem(eu, 'correr', { t: u })) : sprite('aj:' + eu.chave, () => personagem(eu, 'ajoelhar'));
   boneco(g, eus, ex, chao, { esc, espelho: true });
   // perigos (passo 2)
   S.perigos.forEach((q, i) => {

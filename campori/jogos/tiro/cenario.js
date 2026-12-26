@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { RAIO, desenhaAlvo } from './alvo.js';
 import * as T from './texturas-tiro.js';
-import { personagem as desbravador, PELES, CORTES, CLUBE } from '../../comum/personagem.js';
+import { personagem as desbravador, PELES, CLUBE } from '../../comum/personagem.js';
 import { diretor, DL, DA, PE_EM_PE, ASSENTO } from '../../comum/diretor.js';
 
 const V = THREE.Vector3, V2 = THREE.Vector2, { acaso, pega } = T;
@@ -264,7 +264,7 @@ export function monta(renderer, { W, H, eu, calmo }) {
     const x = gx + k * .86 + (acaso() - .5) * .2, z = -9.4 - (k % 2) * .8, sobe = (k % 2) * .08;
     const tela = uDe(x, z);
     if (tela > noTanque && tela < noTanqueD) continue; // ninguém atrás do tanque e das pernas do diretor
-    const p = pessoa({ pele: PELES[(n * 7 + (n >> 2)) % 3], cabelo: cores[(n * 5 + (n >> 1)) % 4], classe: classes[n % 6], corte: CORTES[(n * 5 + 1) % 6][0] },
+    const p = pessoa({ pele: PELES[(n * 7 + (n >> 2)) % 3], cabelo: cores[(n * 5 + (n >> 1)) % 4], classe: classes[n % 6], corte: ['curto', 'topete', 'cacheado', 'longo', 'puffs', 'trancas'][(n * 5 + 1) % 6] },
       x, sobe, z, { esc: .84 + (n * 37 % 5) * .035, um: n % 3 === 1 });
     if (n % 2) p.scale.x = -1;
     ocupa(p); contato(x, z, .42);

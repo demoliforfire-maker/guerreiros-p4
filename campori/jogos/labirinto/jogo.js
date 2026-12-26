@@ -9,7 +9,7 @@ import { gera, COLS, LINS } from './mapa.js';
 
 const C = 170, T = 32, R = 44, M = 208, LARG = COLS * C, ALT = LINS * C, VEL = 330, LIMITE = 300, ESC = 2.2;
 let J, estado = null, pal;
-const teclas = new Set(), mando = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, poeira = [];
+const teclas = new Set(), mando = { id: null, x: 0, y: 0 }, poeira = []; // mando: direcional, de -1 a 1
 const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---- desenho preparado uma vez por partida ----
@@ -76,16 +76,16 @@ function comeca(j) {
   const esferas = mapa.esferas.map((k, i) => ({ x: (k % COLS + .5) * C, y: ((k / COLS | 0) + .5) * C, casa: k, c: i, pega: false }));
   estado = { mapa, muros, fundo: pintaMapa(muros), jogadores, esferas, ativo: 0, t: 0, n: 0, t5: null, acaba: null, cam: null, visto: new Set(), fim: false };
   teclas.clear(); mando.id = null; poeira.length = 0;
-  medeBaixo(); painel.hidden = false; terminar.hidden = true; mini.hidden = false; minimapa = false; marca();
+  solta(); painel.hidden = false; terminar.hidden = true; alternaMapa(false); marca(); marcaEsferas();
   J.placar({ Tempo: '5:00', Esferas: '0/6' });
-  J.avisa('Ache as esferas! Troque de participante quando quiser.', 3500);
+  J.avisa('Ache as esferas!', 3000);
 }
 function troca(i = (estado.ativo + 1) % 3) {
   if (!estado || estado.fim || !J.jogando || i === estado.ativo) return;
-  estado.ativo = i; mando.id = null; marca(); som.clique();
+  estado.ativo = i; solta(); marca(); som.clique();
 }
 function acabar(motivo) {
-  const e = estado; if (!e || e.fim) return; e.fim = true; painel.hidden = true; mini.hidden = true;
+  const e = estado; if (!e || e.fim) return; e.fim = true; painel.hidden = true; solta();
   const tempo = e.n >= 5 ? Math.round(20 * limita((LIMITE - e.t5) / 210, 0, 1)) : 0, pontos = 16 * Math.min(e.n, 5) + tempo;
   J.fim(pontos, {
     titulo: e.n >= 5 ? 'Missão cumprida!' : motivo === 'tempo' ? 'O tempo acabou!' : 'Fim da partida',
@@ -116,8 +116,8 @@ function anda(p, dx, dy, dist) {
 }
 function direcao() {
   if (mando.id !== null) {
-    const dx = (mando.x - mando.x0) / 90, dy = (mando.y - mando.y0) / 90, f = Math.hypot(dx, dy);
-    return f < .2 ? null : [dx / f, dy / f, Math.min(1, f)];
+    const f = Math.hypot(mando.x, mando.y);
+    return f < .2 ? null : [mando.x / f, mando.y / f, Math.min(1, f)];
   }
   const tem = (...k) => k.some(x => teclas.has(x)) ? 1 : 0;
   const dx = tem('arrowright', 'd') - tem('arrowleft', 'a'), dy = tem('arrowdown', 's') - tem('arrowup', 'w'), f = Math.hypot(dx, dy);
@@ -139,7 +139,7 @@ function tique(dt) {
     if (!calmo && foi > 1 && Math.random() < dt * 14) poeira.push({ x: p.x - dir[0] * 40 + (Math.random() - .5) * 40, y: p.y - dir[1] * 40 + (Math.random() - .5) * 40, vx: 0, vy: -14, v: .6, cor: '#e8c890', t: 8 });
   }
   for (const s of e.esferas) if (!s.pega && Math.hypot(s.x - p.x, s.y - p.y) < R + 30) {
-    s.pega = true; e.n++; som.certo();
+    s.pega = true; e.n++; som.certo(); marcaEsferas();
     const c = CLASSES[s.c]; J.avisa(`${c.nome}, ${10 + s.c} anos`, 2200, 'bom'); // ordem e idade: caderno (P3)
     for (let i = 0; i < (calmo ? 6 : 26); i++) { const a = Math.random() * 7, f = 60 + Math.random() * 240; poeira.push({ x: s.x, y: s.y, vx: Math.cos(a) * f, vy: Math.sin(a) * f, v: .9, cor: i % 3 ? c.cor : '#fff6d0', t: 12 }); }
     if (e.n === 5) { e.t5 = e.t; terminar.hidden = false; }
@@ -163,14 +163,18 @@ function desenha(g, v) {
     return;
   }
   const p = e.jogadores[e.ativo];
-  const Z = v.k < .65 ? 1.3 : 1, vw = v.w / Z, vh = v.h / Z; // no celular aproxima a câmera
-  const paraMundo = () => { g.translate(v.x, v.y); g.scale(Z, Z); g.translate(-cx, -cy); };
-  const eixo = (q, tela, total) => tela >= total + 2 * M ? (total - tela) / 2 : limita(q - tela / 2, -M, total + M - tela);
-  const alvo = { x: eixo(p.x, vw, LARG), y: eixo(p.y, vh, ALT) };
+  // vão livre entre as faixas, em pixels de tela; fora dele nada do labirinto é desenhado
+  const a = vao(), s = Math.max(.42, Math.min(a.w / (7 * C), a.h / (4.2 * C))), Z = s / v.k, vw = a.w / s, vh = a.h / s;
+  const ax = v.x + a.x / v.k, ay = v.y + a.y / v.k, aw = a.w / v.k, ah = a.h / v.k;
+  const paraMundo = () => { g.translate(ax, ay); g.scale(Z, Z); g.translate(-esq, -cima); };
+  const eixo = (q, tela, total) => tela >= total + 2 * M ? total / 2 : limita(q, -M + tela / 2, total + M - tela / 2);
+  const alvo = { x: eixo(p.x, vw, LARG), y: eixo(p.y, vh, ALT) }; // centro da câmera = centro do vão
   if (!e.cam || calmo) e.cam = alvo;
   else { const k = Math.min(1, dt * 7); e.cam.x += (alvo.x - e.cam.x) * k; e.cam.y += (alvo.y - e.cam.y) * k; }
-  const cx = e.cam.x, cy = e.cam.y;
-  g.fillStyle = '#2a1a20'; g.fillRect(v.x, v.y, v.w, v.h);
+  const esq = e.cam.x - vw / 2, cima = e.cam.y - vh / 2;
+  g.fillStyle = '#2a180f'; g.fillRect(v.x, v.y, v.w, v.h);
+  g.save(); g.beginPath(); g.rect(ax, ay, aw, ah); g.clip();
+  g.fillStyle = '#2a1a20'; g.fillRect(ax, ay, aw, ah);
   g.save(); paraMundo();
   g.drawImage(e.fundo, -M, -M);
   for (const s of e.esferas) if (!s.pega) {
@@ -189,15 +193,15 @@ function desenha(g, v) {
   });
   g.restore();
   // escuridão com um círculo de luz em cada um
-  const F = 6, w = Math.ceil(v.w / F), h = Math.ceil(v.h / F), U = F / Z;
+  const F = 4, w = Math.ceil(a.w / F), h = Math.ceil(a.h / F), U = F / s; // U = unidades do mundo por bloco de sombra
   sombra ||= document.createElement('canvas');
   if (sombra.width !== w || sombra.height !== h) { sombra.width = w; sombra.height = h; }
   const d = sombra.getContext('2d');
   d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, w, h); d.fillStyle = 'rgba(24,8,46,.9)'; d.fillRect(0, 0, w, h);
   d.globalCompositeOperation = 'destination-out';
-  e.jogadores.forEach((q, i) => luzEm(d, '0,0,0', 1, (q.x - cx) / U, (q.y - cy) / U, (i === e.ativo ? 440 : 230) / U));
-  for (const s of e.esferas) if (!s.pega) luzEm(d, '0,0,0', .75, (s.x - cx) / U, (s.y - cy) / U, 130 / U);
-  g.save(); g.imageSmoothingEnabled = true; g.drawImage(sombra, v.x, v.y, w * F, h * F);
+  e.jogadores.forEach((q, i) => luzEm(d, '0,0,0', 1, (q.x - esq) / U, (q.y - cima) / U, (i === e.ativo ? 440 : 230) / U));
+  for (const s of e.esferas) if (!s.pega) luzEm(d, '0,0,0', .75, (s.x - esq) / U, (s.y - cima) / U, 130 / U);
+  g.save(); g.imageSmoothingEnabled = true; g.drawImage(sombra, ax, ay, w * F / v.k, h * F / v.k);
   paraMundo(); g.globalCompositeOperation = 'lighter';
   const pisca = calmo ? 1 : 1 + Math.sin(agora * 9) * .02;
   luzEm(g, '255,150,60', .2, p.x, p.y, 380 * pisca);
@@ -217,44 +221,22 @@ function desenha(g, v) {
   });
   e.jogadores.forEach((q, i) => g.drawImage(numero(i + 1, i === e.ativo), q.x - 29, q.y - 118));
   g.restore();
-  interfaceTela(g, v);
+  if (minimapa) mapinha(g, v, ax, ay, aw, ah);
+  g.restore();
 }
-function interfaceTela(g, v) {
-  const e = estado, px = 1 / v.k; // 1 px de tela em unidades do mundo
-  // esferas guardadas
-  const passoX = 34 * px, x0 = v.x + v.w / 2 - passoX * 2.5, y = v.y + v.h - (28 + baixo) * px;
-  g.fillStyle = 'rgba(38,20,46,.9)'; g.strokeStyle = '#ffc93c'; g.lineWidth = 2 * px;
-  g.beginPath(); g.rect(x0 - 24 * px, y - 20 * px, passoX * 5 + 48 * px, 40 * px); g.fill(); g.stroke();
-  e.esferas.forEach((s, i) => {
-    g.beginPath(); g.arc(x0 + i * passoX, y, 11 * px, 0, 7); g.fillStyle = s.pega ? CLASSES[i].cor : 'rgba(255,255,255,.07)'; g.fill(); g.lineWidth = 3 * px; g.strokeStyle = CLASSES[i].cor; g.stroke();
-    if (s.pega) { g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x0 + i * passoX - 5 * px, y); g.lineTo(x0 + i * passoX - px, y + 4 * px); g.lineTo(x0 + i * passoX + 5 * px, y - 4 * px); g.stroke(); }
-  });
-  // direcional: nasce onde o polegar toca
-  const ativo = mando.id !== null;
-  if (ativo || matchMedia('(pointer: coarse)').matches) {
-    const bx = ativo ? mando.x0 : v.x + 92 * px, by = ativo ? mando.y0 : v.y + v.h - 92 * px;
-    let dx = ativo ? mando.x - bx : 0, dy = ativo ? mando.y - by : 0; const d = Math.hypot(dx, dy), max = 90;
-    if (d > max) { dx *= max / d; dy *= max / d; }
-    g.globalAlpha = ativo ? 1 : .55;
-    g.beginPath(); g.arc(bx, by, 112, 0, 7); g.fillStyle = 'rgba(255,243,218,.16)'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#ffe9b0'; g.stroke();
-    g.beginPath(); g.arc(bx + dx, by + dy, 48, 0, 7); g.fillStyle = '#ffc93c'; g.fill();
-    g.fillStyle = '#ffe9b0';
-    for (let i = 0; i < 4; i++) { g.save(); g.translate(bx, by); g.rotate(i * Math.PI / 2); g.beginPath(); g.moveTo(0, -100); g.lineTo(-12, -84); g.lineTo(12, -84); g.fill(); g.restore(); }
-    g.globalAlpha = 1;
+// mapa aberto ocupa o meio (pedido de quem joga); o botão Mapa fica na faixa para fechar
+function mapinha(g, v, ax, ay, aw, ah) {
+  const e = estado, px = 1 / v.k, c = Math.min((aw - 24 * px) / COLS, (ah - 24 * px) / LINS), x = ax + (aw - COLS * c) / 2, y0 = ay + (ah - LINS * c) / 2;
+  g.fillStyle = 'rgba(30,14,44,.9)'; g.fillRect(x - 6 * px, y0 - 6 * px, COLS * c + 12 * px, LINS * c + 12 * px);
+  for (const k of e.visto) {
+    const a = x + k % COLS * c, b = y0 + (k / COLS | 0) * c, ab = e.mapa.abre[k];
+    g.fillStyle = '#8a5a34'; g.fillRect(a, b, c + 1, c + 1); g.fillStyle = '#f0c860';
+    if (!(ab & 1)) g.fillRect(a, b, c, 3 * px); if (!(ab & 2)) g.fillRect(a + c - 3 * px, b, 3 * px, c);
+    if (!(ab & 4)) g.fillRect(a, b + c - 3 * px, c, 3 * px); if (!(ab & 8)) g.fillRect(a, b, 3 * px, c);
   }
-  if (minimapa) {
-    const c = Math.min(13, (innerHeight - 190) / LINS) * px, x = v.x + (painel.getBoundingClientRect().left - 12) * px - COLS * c, y0 = v.y + 122 * px;
-    g.fillStyle = 'rgba(30,14,44,.88)'; g.fillRect(x - 5 * px, y0 - 5 * px, COLS * c + 10 * px, LINS * c + 10 * px);
-    for (const k of e.visto) {
-      const a = x + k % COLS * c, b = y0 + (k / COLS | 0) * c, ab = e.mapa.abre[k];
-      g.fillStyle = '#8a5a34'; g.fillRect(a, b, c + 1, c + 1); g.fillStyle = '#f0c860';
-      if (!(ab & 1)) g.fillRect(a, b, c, 2 * px); if (!(ab & 2)) g.fillRect(a + c - 2 * px, b, 2 * px, c);
-      if (!(ab & 4)) g.fillRect(a, b + c - 2 * px, c, 2 * px); if (!(ab & 8)) g.fillRect(a, b, 2 * px, c);
-    }
-    const ponto = (q, cor, r) => { g.fillStyle = cor; g.beginPath(); g.arc(x + q.x / C * c, y0 + q.y / C * c, r, 0, 7); g.fill(); };
-    for (const s of e.esferas) if (!s.pega && e.visto.has(s.casa)) ponto(s, CLASSES[s.c].cor, c * .34);
-    e.jogadores.forEach((q, i) => ponto(q, i === e.ativo ? '#fff6c0' : '#b9a0c8', c * .3));
-  }
+  const ponto = (q, cor, r) => { g.fillStyle = cor; g.beginPath(); g.arc(x + q.x / C * c, y0 + q.y / C * c, r, 0, 7); g.fill(); };
+  for (const s of e.esferas) if (!s.pega && e.visto.has(s.casa)) ponto(s, CLASSES[s.c].cor, c * .34);
+  e.jogadores.forEach((q, i) => ponto(q, i === e.ativo ? '#fff6c0' : '#b9a0c8', c * .3));
 }
 
 // ---- controles ----
@@ -269,24 +251,65 @@ const botoes = [1, 2, 3].map(n => botao({ 'data-p': n, 'aria-label': 'Participan
 const trocar = botao({ id: 'trocar', class: 'principal' }, () => troca(), 'TROCAR');
 const terminar = botao({ id: 'terminar', hidden: true }, () => acabar('terminar'), 'Terminar ✓');
 let minimapa = false;
-const mini = botao({ id: 'mini', hidden: true, 'aria-pressed': 'false' }, () => alternaMapa(), '🗺️ Mapa');
-function alternaMapa() { minimapa = !minimapa; mini.setAttribute('aria-pressed', minimapa); }
-const painel = el('div', { id: 'controles', hidden: true }, terminar, el('div', { class: 'nums' }, botoes), trocar);
+const mini = botao({ id: 'mini', 'aria-pressed': 'false' }, () => alternaMapa(), '🗺️ Mapa');
+function alternaMapa(liga = !minimapa) { minimapa = liga; mini.setAttribute('aria-pressed', minimapa); }
+
+// direcional FIXO: o centro não muda; o dedo pode passar para fora que continua valendo
+const pino = el('i'), direcional = el('div', { id: 'dir', role: 'application', 'aria-label': 'Direcional' }, el('div', { class: 'base' }, el('b', {}, '▲'), el('b', {}, '▶'), el('b', {}, '▼'), el('b', {}, '◀'), pino));
+function poePino(x, y) { const f = Math.max(1, Math.hypot(x, y)); pino.style.translate = `${x / f * 60}% ${y / f * 60}%`; }
+function solta() { mando.id = null; mando.x = mando.y = 0; poePino(0, 0); }
+function segura(ev) {
+  const r = direcional.firstChild.getBoundingClientRect(), raio = r.width * .36;
+  mando.x = (ev.clientX - r.left - r.width / 2) / raio; mando.y = (ev.clientY - r.top - r.height / 2) / raio; poePino(mando.x, mando.y);
+}
+direcional.onpointerdown = ev => {
+  if (ev.button || mando.id !== null || !estado || estado.fim || !J.jogando) return;
+  ev.preventDefault(); mando.id = ev.pointerId; try { direcional.setPointerCapture(ev.pointerId); } catch {} segura(ev);
+};
+direcional.onpointermove = ev => { if (ev.pointerId === mando.id) segura(ev); };
+direcional.onpointerup = direcional.onpointercancel = ev => { if (ev.pointerId === mando.id) solta(); };
+direcional.ontouchend = ev => { if (ev.cancelable) ev.preventDefault(); };
+
+const bolas = CLASSES.map(c => el('i', { style: `--cor: ${c.cor}`, title: c.nome }));
+const bolsa = el('div', { id: 'bolsa', 'aria-label': 'Esferas achadas' }, bolas);
+function marcaEsferas() { bolas.forEach((b, i) => b.classList.toggle('pega', !!estado.esferas[i].pega)); }
+
+const faixaE = el('div', { class: 'faixa e' }, bolsa, direcional);
+const faixaD = el('div', { class: 'faixa d' }, mini, el('div', { class: 'nums' }, botoes), trocar, terminar);
+const alto = el('div', { class: 'alto' });
+const painel = el('div', { id: 'controles', hidden: true }, alto, faixaE, faixaD);
 function marca() { botoes.forEach((b, i) => b.setAttribute('aria-pressed', i === estado.ativo)); }
+// o que sobra para o labirinto, em pixels de tela
+function vao() {
+  const e = faixaE.getBoundingClientRect(), d = faixaD.getBoundingClientRect(), t = alto.getBoundingClientRect(), b = parseFloat(getComputedStyle(alto).marginBottom) || 0;
+  return { x: e.right, y: t.bottom, w: Math.max(1, d.left - e.right), h: Math.max(1, innerHeight - b - t.bottom) };
+}
 document.head.append(el('style', {}, `
-#controles { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 10px; justify-items: stretch; z-index: 3 }
-#controles .nums { display: flex; gap: 6px } .nums button { width: 50px; padding: 0; font-size: 20px; background: #3a2040; color: #fff3da; border-color: #8a7098 }
+:root { --faixa: clamp(138px, 19vw, 210px) }
+#controles { position: fixed; inset: 0; pointer-events: none; z-index: 2 }
+.faixa, .alto { position: absolute; background: repeating-linear-gradient(0deg, #4a2c1a 0 22px, #2a180f 22px 25px) }
+.faixa { top: 0; bottom: 0; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: calc(var(--cima) + 56px) 8px calc(8px + env(safe-area-inset-bottom)); box-shadow: inset 0 0 0 3px #1a0d08, inset 0 0 0 6px #d9a441 }
+.faixa.e { left: 0; width: calc(var(--faixa) + env(safe-area-inset-left)); padding-left: calc(8px + env(safe-area-inset-left)); justify-content: space-between; align-items: center }
+.faixa.d { right: 0; width: calc(var(--faixa) + env(safe-area-inset-right)); padding-right: calc(8px + env(safe-area-inset-right)); justify-content: flex-end }
+.alto { top: 0; height: calc(var(--cima) + 56px); left: var(--faixa); right: var(--faixa); margin-bottom: env(safe-area-inset-bottom); border-bottom: 3px solid #d9a441 }
+#controles button, #dir { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#controles .nums { display: flex; gap: 6px } .nums button { flex: 1; min-width: 36px; padding: 0; font-size: 20px; background: #3a2040; color: #fff3da; border-color: #8a7098 }
 .nums button[aria-pressed="true"] { background: #fffaf0; color: #2b1a2e; border-color: #ffc83d }
-#controles button, #mini { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
-#terminar { background: #b9eca0 }
-#seguro { position: fixed; visibility: hidden; padding-bottom: env(safe-area-inset-bottom) }
-#mini { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(var(--cima) + 56px); z-index: 3 } #mini[aria-pressed="true"] { background: #ffc83d }
+#mini[aria-pressed="true"] { background: #ffc83d } #terminar { background: #b9eca0 } #controles .faixa button { padding-inline: 4px }
+#bolsa { display: grid; grid-template-columns: repeat(3, 30px); gap: 6px; padding: 8px; background: #15101f; border: 2px solid #d9a441; border-radius: 8px }
+#bolsa i { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--cor); display: grid; place-items: center; font-style: normal; font-weight: 900; color: #fff }
+#bolsa i.pega { background: var(--cor) } #bolsa i.pega::after { content: "✓" }
+#dir { width: 100%; flex: 1; min-height: 124px; display: grid; place-items: end center; cursor: pointer }
+#dir .base { position: relative; width: min(100%, 164px); aspect-ratio: 1; border-radius: 50%; background: #15101f; border: 4px solid #d9a441; box-shadow: inset 0 0 0 4px #4a2c1a }
+#dir b { position: absolute; left: 50%; top: 50%; translate: -50% -50%; color: #ffe9b0; font-size: 18px; line-height: 1 }
+#dir b:nth-child(1) { top: 12% } #dir b:nth-child(2) { left: 88% } #dir b:nth-child(3) { top: 88% } #dir b:nth-child(4) { left: 12% }
+#dir i { position: absolute; inset: 31%; border-radius: 50%; background: #ffc83d; border: 3px solid #2b1a2e; box-shadow: inset 0 -5px 0 #c9922f }
+/* o aviso fica na faixa esquerda, entre as esferas e o direcional: não cobre o placar nem o labirinto */
+body[data-fase="jogo"] #aviso { left: calc(10px + env(safe-area-inset-left)); width: calc(var(--faixa) - 20px); top: calc(var(--cima) + 150px); transform: none; padding: 4px 6px; line-height: 1.2 }
+/* no computador o teclado manda: controles mais discretos */
+@media (pointer: fine) { .faixa { background: #2a180f } #dir .base { width: min(70%, 130px); opacity: .7 } }
 `));
-const seguro = el('div', { id: 'seguro' }); // só para ler a área segura de baixo no canvas
-document.body.append(painel, mini, seguro);
-let baixo = 0;
-const medeBaixo = () => { baixo = parseFloat(getComputedStyle(seguro).paddingBottom) || 0; };
-addEventListener('resize', medeBaixo);
+document.body.append(painel);
 
 addEventListener('keydown', ev => {
   if (!estado || estado.fim || !J.jogando || ev.ctrlKey || ev.metaKey) return;
@@ -294,22 +317,19 @@ addEventListener('keydown', ev => {
   if (/^(arrow|[wasd]$)/.test(k)) { teclas.add(k); ev.preventDefault(); }
   else if ('123'.includes(k)) troca(+k - 1);
   else if (k === 'm') alternaMapa();
+  if (/^(arrow|[wasd]$)/.test(k)) mostraTeclas();
 });
-addEventListener('keyup', ev => teclas.delete(ev.key.toLowerCase()));
-addEventListener('blur', () => { teclas.clear(); mando.id = null; });
+const mostraTeclas = () => { if (mando.id !== null) return; const d = direcao(); poePino(d?.[0] || 0, d?.[1] || 0); };
+addEventListener('keyup', ev => { teclas.delete(ev.key.toLowerCase()); mostraTeclas(); });
+addEventListener('blur', () => { teclas.clear(); solta(); });
 
-pal = criaPalco(document.getElementById('palco'), {
-  desenha, passo,
-  toca(p) { if (estado && !estado.fim && J.jogando && mando.id === null && p.x < pal.v.x + pal.v.w / 2) Object.assign(mando, { id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y }); },
-  arrasta(p, ativo) { if (ativo && p.id === mando.id) { mando.x = p.x; mando.y = p.y; } },
-  solta(p) { if (p.id === mando.id) mando.id = null; },
-});
+pal = criaPalco(document.getElementById('palco'), { desenha, passo });
 
 // estado para os testes; acel = acelerador de tempo (só teste)
-const lab = window.__lab = { acel: 1, C, get e() { return estado; } };
+const lab = window.__lab = { acel: 1, C, vao, get e() { return estado; } };
 
 jogo({
   id: 'labirinto', prova: 3, titulo: 'Labirinto das Classes', maximo: 100, deitado: true,
-  como: ['Engatinhe e ache as 6 esferas. Com 5 você já vence!', 'No celular: arraste o dedo do lado esquerdo. No computador: setas ou WASD.', 'TROCAR (ou teclas 1, 2, 3) muda de participante.', 'Você tem 5 minutos.'],
+  como: ['Engatinhe e ache as 6 esferas. Com 5 você já vence!', 'No celular: use o direcional da esquerda. No computador: setas ou WASD.', 'TROCAR (ou teclas 1, 2, 3) muda de participante.', 'Você tem 5 minutos.'],
   comeca,
 });
