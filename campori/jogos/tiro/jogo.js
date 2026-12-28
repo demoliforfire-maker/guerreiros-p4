@@ -3,8 +3,8 @@ import * as THREE from '../../vendor/three.module.js';
 import { monta } from './cenario.js';
 import { frente } from './frente.js';
 import { RAIO, pontos } from './alvo.js';
-import { CANSA, balanco, sorteiaVento } from './mira.js';
-import { jogo, meuVisual, el, calmo, $ } from '../../comum/moldura.js';
+import { balanco, sorteiaVento, CANSA, FOLEGO } from './mira.js';
+import { jogo, meuVisual, el, calmo, pc, $ } from '../../comum/moldura.js';
 import { rodada } from '../../comum/perguntas.js';
 import { som } from '../../comum/som.js';
 
@@ -21,7 +21,7 @@ const FALAS = [
 ];
 
 const canvas = $('palco'), frenteCv = $('frente'), camada = $('camada');
-const balao = el('div', { class: 'balao', hidden: true, role: 'status' }), cruz = el('div', { id: 'cruz', hidden: true }), gritos = el('div', { id: 'gritos', 'aria-live': 'polite' }), dica = el('div', { id: 'dica-mira', hidden: true }), mao = el('canvas', { id: 'mao', width: 12, height: 14, hidden: true });
+const balao = el('div', { class: 'balao', hidden: true, role: 'status' }), cruz = el('div', { id: 'cruz', hidden: true }, el('i')), gritos = el('div', { id: 'gritos', 'aria-live': 'polite' }), dica = el('div', { id: 'dica-mira', hidden: true }), mao = el('canvas', { id: 'mao', width: 12, height: 14, hidden: true });
 camada.append(cruz, gritos, balao, dica, mao);
 { // mãozinha em pixel art que ensina o gesto
   const c = mao.getContext('2d');
@@ -44,7 +44,7 @@ function inicia() {
   const fixa = new URLSearchParams(location.search).get('q');
   let J, fase = 'capa', partida = 0, t = 0;
   let tiros = [], acertos = 0, perguntas = [], q = null, ultimaFala = '';
-  let base = { x: 0, y: 0 }, parada = false, semente = 0, vento = null, naMira = 0, voo = null, escala = 1, semDesenho = false, pausado = false;
+  let base = { x: 0, y: 0 }, parada = false, semente = 0, vento = null, naMira = 0, mirando = 0, firme = 0, folego = 1, exausto = false, voo = null, escala = 1, semDesenho = false, pausado = false;
   let relogios = [];
   const espera = s => new Promise(ok => relogios.push({ s, ok, partida }));
 
@@ -115,7 +115,7 @@ function inicia() {
     const a = Math.random() * 6.28, d = RAIO * (.45 + Math.random() * .3);
     base = { x: Math.cos(a) * d, y: Math.sin(a) * d }; parada = false; semente = Math.random() * 9;
     vento = sorteiaVento(tiros.length + 1);
-    fase = 'mira'; naMira = 0; dedo = null;
+    fase = 'mira'; naMira = mirando = firme = 0; folego = 1; exausto = false; dedo = null;
     cena.vai('jogo');
     escreveDica(false);
     dica.hidden = false; mao.hidden = !(toque && tiros.length === 0); cruz.hidden = false;
@@ -126,13 +126,13 @@ function inicia() {
     const f = vento.forca;
     const biruta = f ? el('span', { id: 'vento' }, 'Vento ', el('i', { style: `rotate: ${-vento.ang}rad`, 'aria-hidden': true }, '➜'),
       el('span', { class: 'so-leitor' }, Math.cos(vento.ang) > 0 ? ' para a direita,' : ' para a esquerda,'), el('b', {}, ` ${['', 'fraco', 'médio', 'forte'][f]} ${f}`)) : null;
-    const texto = cansado ? ['O braço está cansando! Atire logo.'] : [toque ? 'Arraste para mirar · ' : 'Mova o mouse (ou use as setas) · ', el('b', {}, toque ? 'solte quando passar no meio' : 'clique ou Espaço quando passar no meio')];
+    const texto = cansado ? [pc ? 'O braço está cansando! Segure o botão direito ou atire.' : 'O braço está cansando! Atire logo.'] : pc ? ['Botão direito (ou Shift) ', el('b', {}, 'segura a mira'), ' · botão esquerdo (ou Espaço) ', el('b', {}, 'atira')] : ['Arraste para mirar · ', el('b', {}, 'solte quando passar no meio')];
     dica.replaceChildren(el('span', { class: cansado ? 'chip cansado' : 'chip' }, biruta, ...texto));
   }
   // o braço balança sempre (mira.js); "parada" só existe para os testes
   function miraAgora() {
     if (parada) return { ...base };
-    const b = balanco(naMira, { flecha: tiros.length + 1, certo: q.certo, semente });
+    const b = balanco(naMira, { flecha: tiros.length + 1, certo: q.certo, semente, firme, mirando });
     return { x: base.x + b.x * RAIO, y: base.y + b.y * RAIO };
   }
   function move(dx, dy) {
@@ -217,33 +217,45 @@ function inicia() {
   }
 
   // ---- entrada ----
-  let dedo = null;
+  let dedo = null, rato = null, segurando = false;
+  // mouse: a mira fica embaixo do cursor, o botão direito firma e o esquerdo atira.
+  // (mousedown, porque com um botão apertado o segundo não gera pointerdown)
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { rato = { x: e.clientX, y: e.clientY }; segueRato(); } });
+  function segueRato() {
+    if (!rato || fase !== 'mira') return;
+    const [x, y] = cena.naTela(cena.ponto(base.x, base.y)); move(rato.x - x, rato.y - y);
+  }
+  canvas.addEventListener('mousedown', e => {
+    if (e.button === 2) segurando = true;
+    if (e.button === 0 && fase === 'mira' && naMira >= .25 && !e.sourceCapabilities?.firesTouchEvents && pc) atira();
+  });
+  addEventListener('mouseup', e => { if (e.button === 2) segurando = false; });
+  addEventListener('blur', () => { segurando = false; });
+  addEventListener('keydown', e => { if (e.key === 'Shift') segurando = true; });
+  addEventListener('keyup', e => { if (e.key === 'Shift') segurando = false; });
   canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && pc) return;
     // o toque do botão Continuar (ou um toque duplo nele) não chega a atirar
     if (fase !== 'mira' || e.button || dedo || naMira < .25) return;
     dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: 0, quando: performance.now() };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
-  let ultimoMouse = null;
   canvas.addEventListener('pointermove', e => {
-    let d = dedo?.id === e.pointerId ? dedo : null;
-    if (!d && e.pointerType === 'mouse') d = ultimoMouse ||= { x: e.clientX, y: e.clientY, andou: 0 };
-    if (!d) return;
+    const d = dedo; if (d?.id !== e.pointerId) return;
     if (fase === 'mira') { move(e.clientX - d.x, e.clientY - d.y); mao.hidden = true; }
     d.andou += Math.hypot(e.clientX - d.x, e.clientY - d.y);
     d.x = e.clientX; d.y = e.clientY;
   });
-  canvas.addEventListener('pointerleave', () => { ultimoMouse = null; });
   canvas.addEventListener('pointerup', e => {
     if (dedo?.id !== e.pointerId) return;
     const d = dedo; dedo = null;
-    if (e.pointerType === 'mouse') { ultimoMouse = d; atira(); } else if (performance.now() - d.quando >= 150 || d.andou > 10) atira();
+    if (performance.now() - d.quando >= 150 || d.andou > 10) atira();
   });
   canvas.addEventListener('pointercancel', () => { dedo = null; });
   addEventListener('keydown', e => {
     if (fase !== 'mira' || e.target.closest?.('button, a')) return;
     const seta = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
-    if (seta) { e.preventDefault(); move(...seta); }
+    if (seta) { e.preventDefault(); rato = null; move(...seta); }
     if ((e.code === 'Space' || e.key === 'Enter') && !e.repeat && naMira >= .25) { e.preventDefault(); atira(); }
   });
 
@@ -316,10 +328,18 @@ function inicia() {
     const terminou = document.body.dataset.fase === 'inicio';
     if (terminou && fase !== 'capa') { fase = 'capa'; partida++; cena.limpa(); cena.diretor('desconfiado', 'prancha'); cena.vai('jogo'); diz('Tá marcando, ó azideia!', 1e9); }
     for (const r of [...relogios]) if ((r.s -= pausado ? 0 : Math.min(.25, real)) <= 0) { relogios.splice(relogios.indexOf(r), 1); r.ok(); }
+    document.body.classList.toggle('mirando', fase === 'mira');
     if (fase === 'mira') {
-      naMira += Math.min(.25, real);
-      if (naMira > 8 && naMira - Math.min(.25, real) <= 8) fala('demora');
-      if (naMira > CANSA && naMira - Math.min(.25, real) <= CANSA) escreveDica(true);
+      const passou = Math.min(.25, real); naMira += passou;
+      const segura = segurando && !exausto;
+      firme += ((segura ? 1 : 0) - firme) * Math.min(1, passou * 9);
+      folego = Math.max(0, Math.min(1, folego + (segura ? -passou / FOLEGO : passou / 2.5)));
+      if (folego === 0) exausto = true; else if (folego > .35) exausto = false; // acabou: precisa recuperar um pouco
+      const antesCansa = mirando; if (!segura) mirando += passou;
+      if (rato && !parada) segueRato();
+      cruz.classList.toggle('firme', segura); cruz.classList.toggle('exausto', exausto); cruz.style.setProperty('--f', folego.toFixed(3));
+      if (naMira > 8 && naMira - passou <= 8) fala('demora');
+      if (mirando > CANSA && antesCansa <= CANSA) escreveDica(true);
       cena.arqueiro(naMira < .12 ? .42 : naMira < .24 ? .55 : .72);
       const m = miraAgora(), [x, y] = cena.naTela(cena.ponto(m.x, m.y));
       cruz.style.transform = `translate(${x}px, ${y}px)`;
@@ -346,6 +366,7 @@ function inicia() {
   jogo({
     id: 'tiro', prova: 1, titulo: 'Tiro ao Alvo da Memória', maximo: MAXIMO,
     como: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Arraste e solte quando a mira passar no meio. Conte o vento!', `Faça ${META} pontos e o diretor cai no tanque!`],
+    pc: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Mire com o mouse. Segure o BOTÃO DIREITO (ou Shift) para firmar a mira e clique com o ESQUERDO para atirar.', 'O fôlego do anel dourado acaba! Mire contra o vento.', `Faça ${META} pontos e o diretor cai no tanque!`],
     comeca,
   });
   diz('Tá marcando, ó azideia!', 1e9);
@@ -356,8 +377,9 @@ function inicia() {
     get pronta() { return fase === 'mira' && naMira >= .25; },
     mira(x, y) { base = { x: x * RAIO, y: y * RAIO }; parada = true; }, // a flecha cai exatamente aqui (frações do raio)
     get vento() { return vento; }, get naMira() { return naMira; }, get cruz() { const m = miraAgora(); return { x: m.x / RAIO, y: m.y / RAIO }; },
-    get base() { return { ...base }; },
+    get base() { return { ...base }; }, get firme() { return firme; }, get folego() { return folego; },
     desenho(v) { semDesenho = !v; }, pausa(v) { pausado = v; }, get assentada() { return cena.assentada; }, rapido(v) { escala = v; }, qualidade: n => cena.qualidade(n),
+    centro() { const [x, y] = cena.naTela(cena.ponto(0, 0)); return { x, y }; },
     rosto() { const r = cena.rosto(); return { x0: r.lado[0], x1: 2 * r.topo[0] - r.lado[0], y0: r.topo[1], y1: r.queixo[1] }; },
     convidada() { return cena.convidada(); },
   };

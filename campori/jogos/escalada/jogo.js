@@ -279,6 +279,7 @@ function desenha(g, v, dt = .016) {
 
 const palco = criaPalco(document.getElementById('palco'), {
   larg: 700, alt: 700, desenha, passo,
+  mao: p => !!G?.opcoes?.length && cam !== null && G.fase === 'sobe' && G.opcoes.some(o => Math.hypot(o.x - p.x, o.y - p.y - cam) <= Math.max(42, 24 / palco.v.k)),
   toca(p) {
     if (cam === null) return;
     const R = Math.max(42, 24 / palco.v.k), y = p.y + cam; // alvo de pelo menos 48 px na tela
@@ -294,7 +295,7 @@ jogo({
     'Suba os 7, um por vez: meta de 5 no topo em 4 minutos.',
     'Toque no apoio firme (dourado parado). Os outros escorregam.',
     'Toque quando o anel fechar: sobe mais rápido.',
-    teclado ? 'Também valem as teclas 1, 2 e 3.' : 'Passo de segurança dá tempo extra.',
+    teclado ? 'Com o mouse, clique no apoio; no teclado, use 1, 2 e 3.' : 'Passo de segurança dá tempo extra.',
   ],
 });
 

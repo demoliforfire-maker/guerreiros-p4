@@ -253,6 +253,7 @@ addEventListener('keydown', ev => {
 
 pal = criaPalco(document.getElementById('palco'), {
   desenha, passo,
+  mao: () => !!e && !e.fim && J?.jogando && !e.voo && e.sel !== null,
   toca(p) {
     if (!e || e.fim || !J.jogando || e.voo || e.espera > 0 || e.puxa || e.acaba !== null) return;
     if (e.sel === null) return J.avisa('Escolha uma esfera na bandeja.');
@@ -269,6 +270,8 @@ pal = criaPalco(document.getElementById('palco'), {
   },
 });
 
+addEventListener('mousedown', ev => { if (ev.button === 2 && e?.puxa) e.puxa = e.arrasto = null; }); // desistiu da puxada
+
 // estado para os testes; acel = acelerador de tempo (só teste)
 const lab = window.__est = { acel: 1, G, K, PUXA, P0, alvo: () => alvo(e.vez, e.relogio), get e() { return e; } };
 adianta();
@@ -276,5 +279,6 @@ adianta();
 jogo({
   id: 'estilingue', prova: 3, titulo: 'Estilingue Gigante', maximo: 100, deitado: true,
   como: ['Ponha as 6 esferas na ordem das classes.', 'Toque numa esfera, arraste o dedo (ou o mouse) para trás e solte.', 'No teclado: 1 a 6 ou Tab escolhem, setas ajustam, Espaço solta.', 'Acertar de primeira vale mais. Você tem 3 minutos.'],
+  pc: ['Ponha as 6 esferas na ordem das classes.', 'Clique numa esfera (ou teclas 1 a 6). Segure o botão esquerdo, puxe para trás e solte.', 'Só no teclado: setas ajustam a força e o ângulo, Espaço solta.', 'Botão direito cancela a puxada. Você tem 3 minutos.'],
   comeca,
 });

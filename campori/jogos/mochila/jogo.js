@@ -231,9 +231,10 @@ function desenha(g, v) {
 const luz0 = (g, x, y) => { g.fillStyle = 'rgba(255,230,140,.3)'; g.beginPath(); g.arc(x, y, 110, 0, 7); g.fill(); };
 
 // ---- toque, mouse e teclado ----
-const acima = (p, dedo) => ({ x: p.x, y: p.y - (dedo ? 100 / V.k : 24 / V.k) });
+const acima = (p, dedo) => ({ x: p.x, y: p.y - (dedo ? 100 / V.k : 0) }); // no mouse, o item fica embaixo do cursor
 const palco = criaPalco(cv, {
   larg: 900, alt: 900, passo, desenha,
+  mao: p => !!J?.jogando && !fim && (!!mao || !!T?.cartoes.some((r, i) => vagas[i] && dentro(p, r)) || (sel !== null && !!zonaEm(p))),
   toca(p, e) {
     if (!J?.jogando || fim || toque) return;
     const i = T.cartoes.findIndex((r, i) => vagas[i] && dentro(p, r));
@@ -277,6 +278,7 @@ addEventListener('resize', () => requestAnimationFrame(() => { if (J?.jogando) {
 jogo({
   id: 'mochila', prova: 6, titulo: 'Arrumando a mochila', maximo: 100,
   como: ['Arraste cada item para o lugar certo (ou toque nele e depois no lugar).', 'Nem tudo vai para o acampamento: o que não precisa fica em casa.', 'Divida o peso entre o lado esquerdo e o direito.'],
+  pc: ['Arraste cada item com o mouse para o lugar certo (ou clique nele e depois no lugar).', 'Teclado: o número escolhe o item; Q W, A S, Z X escolhem a parte da mochila e C deixa em casa.', 'Nem tudo vai para o acampamento: o que não precisa fica em casa.', 'Divida o peso entre o lado esquerdo e o direito.'],
   comeca(j) {
     J = j; tempo = 0; fim = null; sel = mao = toque = null; voos = []; guardados = []; casa = []; treme = []; inclina = 0;
     itens = sorteia([...CADERNO, ...sorteia(INTRUSOS).slice(0, 4).map(([id, nome]) => ({ id, nome, fora: true, peso: 0 }))]).map(i => ({ ...i, erros: 0, pts: 0 }));

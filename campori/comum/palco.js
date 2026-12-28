@@ -1,6 +1,6 @@
 // Palco 2D: um canvas de tela cheia com "mundo" de altura e largura mínimas garantidas, laço de animação e toque.
 // O mundo tem sempre pelo menos larg x alt visível; o que sobrar da tela aparece dos lados (ou em cima e embaixo).
-export function criaPalco(cv, { larg = 1600, alt = 900, desenha, passo, toca, arrasta, solta }) {
+export function criaPalco(cv, { larg = 1600, alt = 900, desenha, passo, toca, arrasta, solta, mao }) {
   const g = cv.getContext('2d'), v = { x: 0, y: 0, w: larg, h: alt, k: 1, retrato: false };
   function ajusta() {
     const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
@@ -11,7 +11,7 @@ export function criaPalco(cv, { larg = 1600, alt = 900, desenha, passo, toca, ar
   const mundo = e => ({ x: e.clientX / v.k + v.x, y: e.clientY / v.k + v.y, id: e.pointerId });
   const ativos = new Map();
   cv.addEventListener('pointerdown', e => { if (e.button) return; const p = mundo(e); ativos.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch {} toca?.(p, e); });
-  cv.addEventListener('pointermove', e => { const p = mundo(e), a = ativos.has(e.pointerId); if (a) ativos.set(e.pointerId, p); arrasta?.(p, a, e); });
+  cv.addEventListener('pointermove', e => { const p = mundo(e), a = ativos.has(e.pointerId); if (a) ativos.set(e.pointerId, p); arrasta?.(p, a, e); if (mao && e.pointerType === 'mouse') cv.style.cursor = mao(p) ? (a ? 'grabbing' : 'pointer') : ''; }); // mao(p): dá para clicar aqui?
   // Safari: usa a última posição conhecida, porque o fim do toque pode vir sem coordenadas
   const fim = cancelado => e => { const p = ativos.get(e.pointerId); if (!p) return; ativos.delete(e.pointerId); solta?.(p, cancelado, e); };
   cv.addEventListener('pointerup', fim(false)); cv.addEventListener('pointercancel', fim(true));

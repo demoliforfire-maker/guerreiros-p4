@@ -4,6 +4,8 @@ import { jogador, recorde, salva, visual } from './conta.js';
 import { sorteia } from './perguntas.js';
 import { som, liga, alternaMudo, estaMudo } from './som.js';
 export const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// computador com mouse: controles e instruções próprios
+export const pc = matchMedia('(hover: hover) and (pointer: fine)').matches;
 export const $ = id => document.getElementById(id);
 // el('p', { class: 'x', onclick }, 'texto', outroElemento): texto nunca vira HTML
 export function el(tag, attrs = {}, ...filhos) {
@@ -18,13 +20,15 @@ export function botaoSom() {
 }
 export const meuVisual = () => { const v = visual(); return { ...v, chave: Object.values(v).join(), classe: CLASSES.find(c => c.id === v.classe).cor, classeId: v.classe }; };
 
-/* jogo({ id, prova, titulo, maximo, como: ['frase', …], deitado, previa(canvas)?, comeca(J), sai()? })
+/* jogo({ id, prova, titulo, maximo, como: ['frase', …], deitado, pc: [instruções com mouse e teclado]?, previa(canvas)?, comeca(J), sai()? })
    id: o do banco. comeca(J) roda a cada partida (tem de zerar tudo). Chame J.fim(pontos, …) uma vez, no fim. */
 export function jogo(def) {
   const raiz = document.body, hud = el('div', { id: 'hud', hidden: true }), aviso = el('div', { id: 'aviso', role: 'status', hidden: true }), folha = el('section', { id: 'folha' });
   // dentro da plataforma (iframe) quem fecha é o mapa; aberto sozinho, é um link comum
   const volta = parent === window ? {} : { onclick: e => { e.preventDefault(); parent.postMessage({ campori: 'sair' }, location.origin); } };
   const casa = el('a', { id: 'casa', class: 'redondo', href: '../../', 'aria-label': 'Voltar ao mapa', ...volta }, '🏠');
+  if (pc) raiz.classList.add('pc');
+  addEventListener('contextmenu', e => { if (!e.target.closest?.('input')) e.preventDefault(); }); // o botão direito é do jogo
   raiz.append(hud, aviso, folha, casa, botaoSom());
   if (def.deitado) raiz.append(el('div', { id: 'girar' }, el('p', {}, '📱 Vire o celular de lado para jogar')));
   let inicio = 0, parado = 0, desdePausa = 0, avisoT = 0, acabou = true;
@@ -45,12 +49,14 @@ export function jogo(def) {
         const ops = q.ops || sorteia([q.c, ...q.erradas]);
         const msg = el('p', { class: 'msg', role: 'status' }), segue = el('button', { class: 'principal', hidden: true, onclick: () => { caixa.remove(); som.clique(); ok(certo); } }, 'Continuar');
         let certo = false;
-        const bs = ops.map(op => el('button', { class: 'opcao', onclick: e => {
+        const bs = ops.map((op, i) => el('button', { class: 'opcao', 'data-n': i + 1, onclick: e => {
           certo = op === q.c; certo ? som.certo() : som.errado();
           bs.forEach(b => { b.disabled = true; if (b.textContent === q.c) b.classList.add('certa'); }); if (!certo) e.currentTarget.classList.add('errada');
           msg.textContent = certo ? 'Certo!' : 'A resposta certa está em verde.'; segue.hidden = false; segue.focus({ preventScroll: true }); segue.scrollIntoView({ block: 'nearest' });
         } }, op));
         const caixa = el('section', { id: 'pergunta', class: 'painel' }, rotulo && el('p', { class: 'rotulo' }, rotulo), el('h2', { tabindex: -1 }, q.p), el('div', { class: 'opcoes' }, bs), msg, segue);
+        const tecla = e => { if (!caixa.isConnected) return removeEventListener('keydown', tecla); const b = bs[+e.key - 1]; if (b && !b.disabled && !e.repeat) { e.preventDefault(); b.click(); } };
+        addEventListener('keydown', tecla);
         raiz.append(caixa); caixa.querySelector('h2').focus({ preventScroll: true });
       });
     },
@@ -76,7 +82,7 @@ export function jogo(def) {
   function capa() {
     raiz.dataset.fase = 'inicio'; hud.hidden = true;
     const feito = recorde(def.id), cv = def.previa && el('canvas', { class: 'previa', 'aria-hidden': true });
-    mostra(el('p', { class: 'rotulo' }, `Prova ${def.prova} · Guerreiros de Davi`), el('h1', {}, def.titulo), cv, el('ul', { class: 'como' }, def.como.map(x => el('li', {}, x))),
+    mostra(el('p', { class: 'rotulo' }, `Prova ${def.prova} · Guerreiros de Davi`), el('h1', {}, def.titulo), cv, el('ul', { class: 'como' }, (pc && def.pc || def.como).map(x => el('li', {}, x))),
       el('button', { class: 'principal', onclick: comeca }, 'Jogar'),
       el('p', { class: 'estado' }, !jogador() ? 'Para contar no ranking, entre com seu nome no mapa.' : feito === null ? 'Vale a sua melhor partida no ranking.' : `Seu recorde: ${feito} pontos. Jogue de novo para subir no ranking!`));
     if (cv) def.previa(cv);

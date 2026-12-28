@@ -1,5 +1,5 @@
 // Desbrava Cross (P6): corrida lateral com os 5 obstáculos na ordem do caderno. Textos de "treina": conteudo/provas.json.
-import { jogo, el, meuVisual, calmo } from '../../comum/moldura.js';
+import { jogo, el, meuVisual, calmo, pc } from '../../comum/moldura.js';
 import { criaPalco, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
 import { diretor } from '../../comum/diretor.js';
@@ -74,7 +74,12 @@ for (const [b, lado] of [[bEsq, -1], [bDir, 1]]) {
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { b.classList.remove('apertado'); larga(e.pointerId); };
   b.oncontextmenu = e => e.preventDefault();
 }
-const TECLAS = { Space: 1, ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+const TECLAS = { Space: 1, ArrowUp: 1, ArrowRight: 1, KeyW: 1, KeyD: 1, ArrowDown: -1, ArrowLeft: -1, KeyS: -1, KeyA: -1 };
+// mouse na pista: correndo, esquerdo pula e direito abaixa; no sarrafo e no pneu, cada botão é o seu lado (mousedown, porque os dois podem ficar apertados juntos)
+if (pc) {
+  document.getElementById('palco').addEventListener('mousedown', e => { if (e.button !== 1) aperta((e.button === 0) === (modo() === 'corre') ? 1 : -1, 'm' + e.button); });
+  addEventListener('mouseup', e => larga('m' + e.button));
+}
 addEventListener('keydown', e => { const lado = TECLAS[e.code]; if (!lado || !J?.jogando) return; e.preventDefault(); if (!e.repeat) aperta(lado, e.code); });
 addEventListener('keyup', e => { if (TECLAS[e.code]) { if (J?.jogando) e.preventDefault(); larga(e.code); } });
 addEventListener('blur', solta);
@@ -408,12 +413,13 @@ criaPalco(document.getElementById('palco'), {
     resto += dt * acel;
     while (resto >= PASSO) { resto -= PASSO; passo(PASSO); }
   },
-  toca: (p, e) => aperta(e.clientX > innerWidth / 2 ? 1 : -1, e.pointerId),
+  toca: (p, e) => pc && e.pointerType === 'mouse' || aperta(e.clientX > innerWidth / 2 ? 1 : -1, e.pointerId),
   solta: (p, c, e) => larga(e.pointerId),
 });
 J = jogo({
   id: 'cross', prova: 6, titulo: 'Desbrava Cross', maximo: 100, deitado: true,
   como: ['Corra pelos 5 obstáculos. Errou? Levante e continue.', '▲ PULAR: direita ou espaço. Segure para ir mais alto.', '▼ ABAIXAR: esquerda ou seta para baixo. Segure.'],
+  pc: ['Corra pelos 5 obstáculos. Errou? Levante e continue.', '▲ PULAR: botão esquerdo do mouse, Espaço, W ou seta para cima. Segure para ir mais alto.', '▼ ABAIXAR: botão direito do mouse, S ou seta para baixo. Segure.', 'No sarrafo e no pneu: esquerda e direita (os dois botões do mouse, setas ou A e D).'],
   previa(c) { c.width = 160; c.height = 224; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(personagem(meuVisual(), 'correr', { t: .1 }), 0, 0, 160, 224); },
   comeca() { prepara(); dedos.clear(); E = nova(); resto = 0; bEsq.hidden = bDir.hidden = false; },
 });

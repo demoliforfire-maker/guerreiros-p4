@@ -317,6 +317,7 @@ addEventListener('keydown', ev => {
   if (/^(arrow|[wasd]$)/.test(k)) { teclas.add(k); ev.preventDefault(); }
   else if ('123'.includes(k)) troca(+k - 1);
   else if (k === 'm') alternaMapa();
+  else if (k === ' ' || k === 'tab' || k === 'e') { ev.preventDefault(); if (!ev.repeat) troca(); }
   if (/^(arrow|[wasd]$)/.test(k)) mostraTeclas();
 });
 const mostraTeclas = () => { if (mando.id !== null) return; const d = direcao(); poePino(d?.[0] || 0, d?.[1] || 0); };
@@ -331,5 +332,6 @@ const lab = window.__lab = { acel: 1, C, vao, get e() { return estado; } };
 jogo({
   id: 'labirinto', prova: 3, titulo: 'Labirinto das Classes', maximo: 100, deitado: true,
   como: ['Engatinhe e ache as 6 esferas. Com 5 você já vence!', 'No celular: use o direcional da esquerda. No computador: setas ou WASD.', 'TROCAR (ou teclas 1, 2, 3) muda de participante.', 'Você tem 5 minutos.'],
+  pc: ['Engatinhe e ache as 6 esferas. Com 5 você já vence!', 'Setas ou WASD movem. Espaço (ou 1, 2, 3) troca de participante.', 'M abre o mapa.', 'Você tem 5 minutos.'],
   comeca,
 });

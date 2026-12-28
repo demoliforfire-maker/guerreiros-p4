@@ -29,6 +29,8 @@ dl { display: grid; gap: 4px } dl div { display: flex; justify-content: space-be
 .estado:empty { display: none }
 #pergunta { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 560px); max-height: 70dvh; overflow-y: auto; padding: 14px 14px 18px; display: grid; gap: 10px; z-index: 4 }
 .opcoes { display: grid; gap: 9px } .opcao { text-align: left; font-weight: 600 }
+.pc .opcao { position: relative; padding-right: 48px } .pc .opcao::before { content: attr(data-n); position: absolute; right: 12px; top: 50%; translate: 0 -50%; min-width: 24px; text-align: center; border: 2px solid currentColor; border-radius: 5px; font-size: 15px; font-weight: 800; opacity: .55 }
+.pc button:hover:not(:disabled), .pc .botao:hover { filter: brightness(1.06) saturate(1.1) }
 .opcao:disabled { cursor: default; opacity: 1; color: var(--tinta) }
 .opcao.certa { background: #b9eca0 } .opcao.certa::after { content: " ✓"; font-weight: 900 }
 .opcao.errada { background: #ffc0b5 } .opcao.errada::after { content: " ✗"; font-weight: 900 }

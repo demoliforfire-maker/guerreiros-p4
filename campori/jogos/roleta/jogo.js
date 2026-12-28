@@ -150,6 +150,9 @@ addEventListener('keydown', e => {
     }
   }
 });
+// roda do mouse ajusta o ângulo; S ou Backspace solta o ar
+addEventListener('wheel', e => { if (J?.jogando && est.fase === 'mira') mira(est.angulo + (e.deltaY < 0 ? 1 : -1)); }, { passive: true });
+addEventListener('keydown', e => { if (J?.jogando && est.fase === 'mira' && (e.key.toLowerCase() === 's' || e.key === 'Backspace')) { e.preventDefault(); enche(-10); } });
 addEventListener('keyup', e => { if (e.key === ' ') { bombeando = false; if (J?.jogando && est.fase === 'mira') e.preventDefault(); } });
 addEventListener('blur', () => { bombeando = false; });
 
@@ -295,6 +298,7 @@ palco = criaPalco(document.getElementById('palco'), { larg: 900, alt: 900, desen
 jogo({
   id: 'roleta', prova: 5, titulo: 'Roleta e Foguete', maximo: 100,
   como: ['Gire 6 vezes e responda sobre cada classe (10 pontos).', 'Lance o foguete 2 vezes no kit de cordas (até 20 cada).', 'Resposta certa aumenta a linha de mira do foguete.'],
+  pc: ['Gire 6 vezes (botão GIRAR, arraste a roda ou Espaço) e responda com 1 a 4.', 'Foguete: segure Espaço para bombear, setas ou roda do mouse mudam o ângulo, Enter lança e S solta o ar.', 'Resposta certa aumenta a linha de mira do foguete.'],
   previa(cv) { cv.width = cv.height = 150; cv.getContext('2d').drawImage(rodaCv, 0, 0, 150, 150); },
   comeca,
 });
