@@ -4,6 +4,7 @@ import { el, $, meuVisual, calmo } from './comum/moldura.js';
 import { personagem, cabecinha, CLUBE, CORTES, CORES, ROSTO, CORPO } from './comum/personagem.js';
 import { CLASSES } from './comum/classes.js';
 import * as P from './comum/pintura.js';
+import { semBarra, telaCheia } from './comum/tela.js';
 
 const PROVAS = [
   { nome: 'Memória', sub: 'Tiro ao Alvo', h: 'Memória', jogos: [['tiro', 'Tiro ao Alvo da Memória', 75]] },
@@ -13,8 +14,6 @@ const PROVAS = [
   { nome: 'Foguete', sub: 'e Roleta', h: 'Foguete e Roleta', jogos: [['roleta', 'Roleta e Foguete']] },
   { nome: 'Cross', sub: 'e mais', h: 'Cross e mais', jogos: [['cross', 'Desbrava Cross'], ['mochila', 'Arrumando a Mochila'], ['socorros', 'Primeiros Socorros']] },
 ];
-const instalado = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
-const semBarra = !instalado && !document.documentElement.requestFullscreen;
 const JOGOS = PROVAS.flatMap(p => p.jogos), DEITADOS = ['labirinto', 'estilingue', 'cross'];
 
 // ---------- pontos ----------
@@ -266,7 +265,6 @@ function telaProva(i) {
 // ---------- jogo por dentro da plataforma ----------
 // O jogo abre num quadro por cima do mapa: a página não troca e a tela cheia continua.
 let aberto = null;
-const telaCheia = () => { if (instalado || document.fullscreenElement) return Promise.resolve(); try { return Promise.resolve(document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {}); } catch { return Promise.resolve(); } };
 function abreJogo(id, nome, href) {
   if (aberto) return;
   telaCheia().then(() => { if (aberto && DEITADOS.includes(id)) screen.orientation?.lock?.('landscape')?.catch(() => {}); });
@@ -490,9 +488,12 @@ function trocaPin(x) {
 function inicio() { if (escolheu()) abreEntrada('entrar'); else telaPersonagem(() => { if (!jogador()) abreEntrada('entrar'); }); }
 monta(); redesenha();
 addEventListener('resize', monta);
-requestAnimationFrame(laco);
-if (!jogador() && !guarda.le('convidado')) inicio(); else if (!escolheu()) telaPersonagem();
 // reenvia o que ficou na fila e traz os resultados do banco (também ao voltar de um jogo pelo "voltar" do navegador)
 const sincroniza = async () => { const tinha = jogador(); await atualiza(); redesenha(); if (tinha && !jogador()) abreEntrada('entrar'); };
-sincroniza();
+// chamado pelo entra.js quando a abertura termina
+export function comeca() {
+  requestAnimationFrame(laco);
+  if (!jogador() && !guarda.le('convidado')) inicio(); else if (!escolheu()) telaPersonagem();
+  sincroniza();
+}
 addEventListener('pageshow', e => { if (e.persisted) { if (tela.open) tela.close(); redesenha(); sincroniza(); } });

@@ -22,7 +22,8 @@ const FALAS = [
 
 const canvas = $('palco'), frenteCv = $('frente'), camada = $('camada');
 const balao = el('div', { class: 'balao', hidden: true, role: 'status' }), cruz = el('div', { id: 'cruz', hidden: true }, el('i')), gritos = el('div', { id: 'gritos', 'aria-live': 'polite' }), dica = el('div', { id: 'dica-mira', hidden: true }), mao = el('canvas', { id: 'mao', width: 12, height: 14, hidden: true });
-camada.append(cruz, gritos, balao, dica, mao);
+const firmar = el('button', { id: 'firmar', type: 'button', hidden: true }, 'FIRMAR'); // celular: um polegar segura, o outro dedo mira
+camada.append(cruz, gritos, balao, dica, mao, firmar);
 { // mãozinha em pixel art que ensina o gesto
   const c = mao.getContext('2d');
   ['...kk.......', '..kwwk......', '..kwwk......', '..kwwk......', '..kwwkkk....', '..kwwkwwkk..', 'kkkwwkwwkwkk', 'kwkwwwwwwwwk', 'kwwwwwwwwwwk', '.kwwwwwwwwwk', '.kwwwwwwwwk.', '..kwwwwwwwk.', '...kvvvvvk..', '...kkkkkkk..']
@@ -118,7 +119,7 @@ function inicia() {
     fase = 'mira'; naMira = mirando = firme = 0; folego = 1; exausto = false; dedo = null;
     cena.vai('jogo');
     escreveDica(false);
-    dica.hidden = false; mao.hidden = !(toque && tiros.length === 0); cruz.hidden = false;
+    dica.hidden = false; firmar.hidden = pc; mao.hidden = !(toque && tiros.length === 0); cruz.hidden = false;
     placar();
   }
   // a faixa de baixo: o vento desta flecha e o que fazer
@@ -126,7 +127,7 @@ function inicia() {
     const f = vento.forca;
     const biruta = f ? el('span', { id: 'vento' }, 'Vento ', el('i', { style: `rotate: ${-vento.ang}rad`, 'aria-hidden': true }, '➜'),
       el('span', { class: 'so-leitor' }, Math.cos(vento.ang) > 0 ? ' para a direita,' : ' para a esquerda,'), el('b', {}, ` ${['', 'fraco', 'médio', 'forte'][f]} ${f}`)) : null;
-    const texto = cansado ? [pc ? 'O braço está cansando! Segure o botão direito ou atire.' : 'O braço está cansando! Atire logo.'] : pc ? ['Botão direito (ou Shift) ', el('b', {}, 'segura a mira'), ' · botão esquerdo (ou Espaço) ', el('b', {}, 'atira')] : ['Arraste para mirar · ', el('b', {}, 'solte quando passar no meio')];
+    const texto = cansado ? [pc ? 'O braço está cansando! Segure o botão direito ou atire.' : 'O braço está cansando! Segure FIRMAR ou atire.'] : pc ? ['Botão direito (ou Shift) ', el('b', {}, 'segura a mira'), ' · botão esquerdo (ou Espaço) ', el('b', {}, 'atira')] : ['Um dedo segura ', el('b', {}, 'FIRMAR'), ' · outro arrasta e ', el('b', {}, 'solta para atirar')];
     dica.replaceChildren(el('span', { class: cansado ? 'chip cansado' : 'chip' }, biruta, ...texto));
   }
   // o braço balança sempre (mira.js); "parada" só existe para os testes
@@ -146,7 +147,7 @@ function inicia() {
     if (fase !== 'mira') return;
     const m = miraAgora();
     if (!parada) { m.x += vento.x * RAIO; m.y += vento.y * RAIO; } // o vento leva a flecha, não a mira
-    fase = 'voo'; cruz.hidden = true; dica.hidden = true; mao.hidden = true;
+    fase = 'voo'; cruz.hidden = true; dica.hidden = firmar.hidden = true; mao.hidden = true;
     const de = cena.mao.clone(), para = cena.ponto(m.x, m.y);
     voo = { m, de, para, u: 0, f: cena.novaFlecha() };
     som.solta();
@@ -178,7 +179,7 @@ function inicia() {
 
   async function derruba() {
     const minha = partida;
-    fase = 'queda'; gritos.replaceChildren(); diz(''); cruz.hidden = true; dica.hidden = true;
+    fase = 'queda'; gritos.replaceChildren(); diz(''); cruz.hidden = true; dica.hidden = firmar.hidden = true;
     cena.vai('queda');
     await espera(.5);
     if (minha !== partida) return;
@@ -230,7 +231,11 @@ function inicia() {
     if (e.button === 0 && fase === 'mira' && naMira >= .25 && !e.sourceCapabilities?.firesTouchEvents && pc) atira();
   });
   addEventListener('mouseup', e => { if (e.button === 2) segurando = false; });
-  addEventListener('blur', () => { segurando = false; });
+  let polegar = null;
+  const larga = e => { if (e.type === 'blur' || e.pointerId === polegar) { polegar = null; segurando = false; firmar.classList.remove('aperta'); } };
+  firmar.addEventListener('pointerdown', e => { e.preventDefault(); if (polegar !== null) return; polegar = e.pointerId; segurando = true; firmar.classList.add('aperta'); });
+  // na janela: o botão some quando a flecha sai, e o dedo ainda está nele
+  for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, larga);
   addEventListener('keydown', e => { if (e.key === 'Shift') segurando = true; });
   addEventListener('keyup', e => { if (e.key === 'Shift') segurando = false; });
   canvas.addEventListener('pointerdown', e => {
@@ -337,7 +342,7 @@ function inicia() {
       if (folego === 0) exausto = true; else if (folego > .35) exausto = false; // acabou: precisa recuperar um pouco
       const antesCansa = mirando; if (!segura) mirando += passou;
       if (rato && !parada) segueRato();
-      cruz.classList.toggle('firme', segura); cruz.classList.toggle('exausto', exausto); cruz.style.setProperty('--f', folego.toFixed(3));
+      cruz.classList.toggle('firme', segura); cruz.classList.toggle('exausto', exausto); cruz.style.setProperty('--f', folego.toFixed(3)); firmar.classList.toggle('exausto', exausto);
       if (naMira > 8 && naMira - passou <= 8) fala('demora');
       if (mirando > CANSA && antesCansa <= CANSA) escreveDica(true);
       cena.arqueiro(naMira < .12 ? .42 : naMira < .24 ? .55 : .72);
@@ -365,7 +370,7 @@ function inicia() {
 
   jogo({
     id: 'tiro', prova: 1, titulo: 'Tiro ao Alvo da Memória', maximo: MAXIMO,
-    como: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Arraste e solte quando a mira passar no meio. Conte o vento!', `Faça ${META} pontos e o diretor cai no tanque!`],
+    como: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Segure FIRMAR com um dedo. Com o outro, arraste e solte para atirar.', 'O fôlego do anel dourado acaba! Mire contra o vento.', `Faça ${META} pontos e o diretor cai no tanque!`],
     pc: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Mire com o mouse. Segure o BOTÃO DIREITO (ou Shift) para firmar a mira e clique com o ESQUERDO para atirar.', 'O fôlego do anel dourado acaba! Mire contra o vento.', `Faça ${META} pontos e o diretor cai no tanque!`],
     comeca,
   });

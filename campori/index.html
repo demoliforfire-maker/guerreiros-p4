@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b1a2e">
-<title>Mapa das 6 missões · Guerreiros de Davi</title>
+<title>Jogo do Campori · Guerreiros de Davi</title>
 <link rel="icon" href="./icones/192.png">
 <link rel="apple-touch-icon" href="./icones/180.png">
 <link rel="manifest" href="./manifest.json">
@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Campori">
 <link rel="stylesheet" href="./comum/estilo.css">
 <link rel="stylesheet" href="./mapa.css">
+<link rel="stylesheet" href="./abertura.css">
 </head>
 <body>
 <div id="app">
@@ -30,7 +31,11 @@
 </div>
 <section id="porta" hidden></section>
 <dialog id="tela"></dialog>
+<!-- primeiro quadro da abertura: aparece antes de qualquer script -->
+<section id="abertura" aria-label="Abertura do Jogo do Campori">
+  <div id="ab-carrega"><i class="chama"></i><span class="pavio"><b id="ab-barra"></b></span><p id="ab-aviso" role="status">Acendendo a fogueira…</p></div>
+</section>
 <noscript><p style="color:#fff;padding:20px">Ligue o JavaScript para jogar.</p></noscript>
-<script type="module" src="./mapa.js"></script>
+<script type="module" src="./entra.js"></script>
 </body>
 </html>

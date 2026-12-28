@@ -1,0 +1,15 @@
+/* Abertura. O primeiro quadro (chama e barra) é só CSS, para aparecer na hora */
+#abertura { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: radial-gradient(circle at 50% 74%, #5a2c1c, transparent 26vmin), linear-gradient(#0d0b2a, #151034 45%, #0a0812 60%); transition: opacity .35s }
+#abertura.sai { opacity: 0 }
+#abertura canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+#ab-carrega { position: absolute; left: 0; right: 0; bottom: calc(5% + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 12px; color: var(--papel); font-weight: 800; font-size: 18px; text-align: center; padding: 0 20px }
+.chama { width: 34px; height: 52px; background: linear-gradient(#ff9d2e, #ffe27a 65%, #fff5c0); clip-path: polygon(50% 0, 66% 34%, 84% 26%, 100% 70%, 78% 100%, 22% 100%, 0 70%, 18% 40%, 34% 52%); transform-origin: 50% 100%; animation: chama .5s steps(3) infinite alternate }
+@keyframes chama { to { transform: scale(.86, 1.16) } }
+.pavio { width: min(70vw, 420px); height: 22px; padding: 4px; border: 3px solid var(--ouro); border-radius: 6px; background: #1b0f24 }
+.pavio b { display: block; height: 100%; background: linear-gradient(#ffe27a 40%, #ff9d2e 0); transform: scaleX(.03); transform-origin: 0 50%; transition: transform .2s }
+#ab-comecar, #ab-jogar { position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(12px, 2.4%) + env(safe-area-inset-bottom)); min-width: min(84vw, 340px); font-size: 22px; font-weight: 900; white-space: nowrap; border-color: #fff0c2; box-shadow: 0 5px 0 rgba(20,6,35,.6); animation: chama-toque 1s ease-in-out infinite alternate }
+@keyframes chama-toque { to { background: #fff0b8 } }
+#ab-pular { position: absolute; top: var(--cima); right: calc(68px + env(safe-area-inset-right)); background: rgba(38,20,46,.93); color: var(--papel); border-color: var(--ouro) }
+@media (orientation: portrait) { #ab-comecar, #ab-jogar { bottom: calc(7% + env(safe-area-inset-bottom)); min-height: 62px } }
+@media (orientation: landscape) and (max-height: 500px) { #ab-comecar, #ab-jogar { min-width: 260px; min-height: 48px; padding-block: 6px; font-size: 19px; bottom: calc(8px + env(safe-area-inset-bottom)) } }
+@media (prefers-reduced-motion: reduce) { .chama, #ab-comecar, #ab-jogar { animation: none } #abertura { transition: none } }

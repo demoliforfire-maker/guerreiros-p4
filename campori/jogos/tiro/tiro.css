@@ -21,16 +21,19 @@
   linear-gradient(var(--tinta), var(--tinta)) center top / 8px 30px no-repeat, linear-gradient(var(--tinta), var(--tinta)) center bottom / 8px 30px no-repeat }
 #cruz::after { content: ""; position: absolute; left: 25px; top: 25px; width: 10px; height: 10px; border-radius: 50%; background: var(--ouro); box-shadow: 0 0 0 2px var(--tinta) }
 
-/* firmando a mira (computador): o anel dourado é o fôlego */
+/* firmando a mira: o anel dourado é o fôlego */
 .pc.mirando #palco { cursor: none }
-#cruz i { display: none; position: absolute; inset: -15px; border-radius: 50%; background: conic-gradient(var(--ouro) calc(var(--f, 1) * 360deg), rgba(43,26,46,.55) 0); mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px)); -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px)) }
-.pc #cruz i { display: block } #cruz.firme { border-color: var(--ouro) } #cruz.exausto { border-color: #ff8a7a } #cruz.exausto i { filter: hue-rotate(-45deg) }
+#cruz i { position: absolute; inset: -15px; border-radius: 50%; background: conic-gradient(var(--ouro) calc(var(--f, 1) * 360deg), rgba(43,26,46,.55) 0); mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px)); -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px)) }
+#cruz.firme { border-color: var(--ouro) } #cruz.exausto { border-color: #ff8a7a } #cruz.exausto i { filter: hue-rotate(-45deg) }
 #vento { display: block; font-size: 18px }
 #vento b { color: var(--ouro) }
 #vento i { display: inline-block; font-style: normal; font-size: 24px; line-height: 1; vertical-align: -2px; color: #8fe0ff }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .chip.cansado { background: #7a1f18 }
 #dica-mira { position: absolute; left: 8px; right: 8px; bottom: calc(14px + env(safe-area-inset-bottom)); text-align: center }
+body:not(.pc) #dica-mira { left: calc(138px + env(safe-area-inset-left)) }
+#firmar { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 116px; height: 76px; padding: 0; font-size: 20px; font-weight: 900; background: var(--ouro); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+#firmar.aperta { transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta); background: #fff0b8 } #firmar.exausto { background: #ff8a7a }
 #dica-mira .chip { display: inline-block; white-space: normal }
 #dica-mira .chip b { font-size: 16px }
 #mao { position: absolute; left: 62%; top: 76%; width: 60px; height: 70px; image-rendering: pixelated; filter: drop-shadow(0 4px 3px rgba(20,5,30,.6)); animation: arrasta 1.8s ease-in-out infinite }
