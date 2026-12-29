@@ -315,7 +315,7 @@ function abreEntrada(modo) {
   const selUnidade = lista('Sua unidade', 'unidade', (unidades || []).filter(cabe).map(u => [u, u]));
   const manda = el('button', { id: 'enviar', class: 'principal', onclick: () => envia() }, novo ? 'Criar minha conta' : 'Entrar');
   entrada.replaceChildren(el('div', { class: 'ficha painel' },
-    el('div', { class: 'centro' }, el('p', { class: 'rotulo' }, 'Guerreiros de Davi'), el('h1', {}, 'Jogo do Campori')),
+    el('div', { class: 'centro' }, el('p', { class: 'rotulo' }, 'Guerreiros de Davi'), el('h1', {}, 'Desbrava Games')),
     el('div', { class: 'abas' }, [['entrar', 'Entrar'], ['cadastrar', 'Criar conta']].map(([m, t]) => el('button', { id: 'aba-' + m, 'aria-pressed': String(m === modo), onclick: () => abreEntrada(m) }, t))),
     aviso,
     novo && el('div', { class: 'abas', role: 'group', 'aria-label': 'Você é' }, [['desbravador', 'Desbravador'], ['lideranca', 'Liderança']].map(([v, t]) =>

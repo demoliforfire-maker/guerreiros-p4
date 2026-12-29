@@ -50,8 +50,8 @@ const PASSOS = [
   () => {
     arte.alvo = P.pinta(() => P.peca(x => [['#5a3420', 88], ['#e8dcc0', 82], ['#2b2430', 68], ['#3f7fb8', 54], ['#cf3b32', 38], ['#ffc93c', 21], ['#fff0b8', 5]].forEach(([k, r]) => P.bola(x, k, 90, 90, r))), 720, 720);
     arte.flecha = P.pinta(() => P.peca(x => { P.ret(x, '#d9a35a', 12, 14, 76, 4); P.poli(x, '#e6ebf2', [[86, 9], [106, 16], [86, 23]]); for (const s of [-1, 1]) P.poli(x, C.verm, [[8, 16 + s], [2, 16 + s * 12], [20, 16 + s * 12], [32, 16 + s]]); }), 440, 128);
-    arte.tchac = letreiro('TCHAC!', 120); arte.jogo = letreiro('JOGO DO', 62, ['#ffffff', '#ffe9c4']); arte.campori = letreiro('CAMPORI', 158);
-    arte.placa = P.pinta(() => { P.placa(4, 4, 420, 54, { esp: 3 }); P.escreve('GUERREIROS DE DAVI', 214, 32, { t: 30, cor: '#ffc93c' }); }, 440, 72);
+    arte.tchac = letreiro('TCHAC!', 120); arte.desbrava = letreiro('DESBRAVA', 112, ['#ffffff', '#ffe9c4']); arte.games = letreiro('GAMES', 158);
+    arte.placa = P.pinta(() => { P.placa(4, 4, 420, 54, { esp: 3 }); P.escreve('RUMO AO CAMPORI', 214, 32, { t: 30, cor: '#ffc93c' }); }, 440, 72);
     arte.nomes = FAIXAS.map(f => letreiro(f[0], 40, ['#ffffff', '#ffe9c4']));
     arte.foguete = P.pinta(() => P.peca(x => { P.poli(x, '#e8e6e1', [[4, 34], [4, 14], [18, 14], [18, 34]]); P.poli(x, C.verm, [[4, 14], [11, 1], [18, 14]]); P.bola(x, C.azul, 11, 21, 3); P.poli(x, '#ffd23f', [[7, 36], [15, 36], [11, 52]]); }), 92, 220);
     P.semear(9); sorteios = Array.from({ length: 70 }, () => [P.rnd(), P.rnd(), P.rnd()]);
@@ -146,13 +146,13 @@ function alvo(t) {
   }
 }
 function titulo(t) {
-  const u = calmo ? 9 : t - TITULO, k = pe ? 1.02 : .9, cy = Y0 + (pe ? 320 : 262);
+  const u = calmo ? 9 : t - TITULO, k = pe ? 1.22 : .9, cy = Y0 + (pe ? 375 : 262);
   fundo(arte.dia); raios(meio, cy, 18, 1000, 'rgba(255,226,140,.14)', calmo ? 0 : t * .08); clarao(meio, cy, 620 * k, .45);
   const cai = entre(0, .32, u), quica = u > .32 ? Math.abs(Math.sin(entre(.32, .55, u) * 3.14)) * 26 : 0;
-  if (arte.escudo.width) { const h = 190 * k, w = h * arte.escudo.width / arte.escudo.height; c.drawImage(arte.escudo, meio - w / 2, cy - 182 * k - h / 2 - (1 - cai * cai) * 500 - quica, w, h); }
-  if (u > .25) poe(arte.jogo, meio, cy - 44 * k, k * passa(entre(.25, .45, u)));
-  if (u > .45) { const e = entre(.45, .62, u); c.globalAlpha = Math.min(1, e * 2); poe(arte.campori, meio, cy + 62 * k, k * (2.4 - 1.4 * e * e)); c.globalAlpha = 1; }
-  if (u > .75) poe(arte.placa, meio, cy + 186 * k, k * passa(entre(.75, .95, u)), k);
+  if (arte.escudo.width) { const h = 170 * k, w = h * arte.escudo.width / arte.escudo.height; c.drawImage(arte.escudo, meio - w / 2, cy - 200 * k - h / 2 - (1 - cai * cai) * 500 - quica, w, h); }
+  if (u > .25) poe(arte.desbrava, meio, cy - 58 * k, k * passa(entre(.25, .45, u)));
+  if (u > .45) { const e = entre(.45, .62, u); c.globalAlpha = Math.min(1, e * 2); poe(arte.games, meio, cy + 66 * k, k * (2.4 - 1.4 * e * e)); c.globalAlpha = 1; }
+  if (u > .75) poe(arte.placa, meio, cy + 190 * k, k * passa(entre(.75, .95, u)), k);
   // a turma entra pulando e fica comemorando
   const L = pe ? [[0, -312, 1010, 2.5], [1, -160, 985, 2.5], [4, 160, 985, 2.5], [3, 312, 1010, 2.5], ['diretor', -160, 1290, 2.3], [ELA, 165, 1290, 2.9]]
     : [[6, -680, 742, 2.4], [1, -535, 756, 2.4], [0, -390, 770, 2.4], [4, 390, 742, 2.4], [3, 535, 756, 2.4], [5, 680, 770, 2.4], ['diretor', -205, 764, 2], [ELA, 210, 764, 2.5]];
