@@ -297,8 +297,14 @@ function telaInstalar() {
 if (matchMedia('(pointer: coarse)').matches) addEventListener('click', telaCheia);
 
 // ---------- entrada ----------
-const entrada = $('porta'), campos = { tipo: 'desbravador', nome: '', unidade: '', classe: '', funcao: '', pin: '', codigo: '' };
+const entrada = $('porta'), campos = { tipo: 'desbravador', nome: '', unidade: '', classe: '', pin: '', codigo: '' };
 let unidades = null;
+// o código do clube vem no link do convite (…/campori/#clube=CODIGO) e fica no aparelho; sem ele, o cadastro mostra o campo
+function convite() {
+  const c = location.hash.match(/clube=([^&]+)/)?.[1];
+  if (c) { let v = c; try { v = decodeURIComponent(c); } catch {} guarda.grava('convite', v.trim()); }
+  return guarda.le('convite') || '';
+}
 function abreEntrada(modo) {
   $('app').inert = true; entrada.hidden = false;
   if (tela.open) tela.close();
@@ -309,7 +315,7 @@ function abreEntrada(modo) {
   }, onkeydown: e => { if (e.key === 'Enter') envia(); } }));
   const lista = (rotulo, chave, ops) => el('label', { class: 'campo' }, rotulo, el('select', { id: 'c-' + chave, onchange: e => { campos[chave] = e.target.value; } },
     el('option', { value: '' }, 'Escolha…'), ops.map(([v, t]) => el('option', { value: v, selected: campos[chave] === v }, t))));
-  const novo = modo === 'cadastrar', lider = campos.tipo === 'lideranca';
+  const novo = modo === 'cadastrar', lider = campos.tipo === 'lideranca', doLink = novo && !lider ? convite() : '';
   const cabe = u => u !== 'Direção' || !novo || lider; // desbravador não se cadastra na Direção
   if (!cabe(campos.unidade)) campos.unidade = '';
   const selUnidade = lista('Sua unidade', 'unidade', (unidades || []).filter(cabe).map(u => [u, u]));
@@ -318,16 +324,14 @@ function abreEntrada(modo) {
     el('div', { class: 'centro' }, el('p', { class: 'rotulo' }, 'Guerreiros de Davi'), el('h1', {}, 'Jogos do Campori')),
     el('div', { class: 'abas' }, [['entrar', 'Entrar'], ['cadastrar', 'Criar conta']].map(([m, t]) => el('button', { id: 'aba-' + m, 'aria-pressed': String(m === modo), onclick: () => abreEntrada(m) }, t))),
     aviso,
-    novo && el('div', { class: 'abas', role: 'group', 'aria-label': 'Você é' }, [['desbravador', 'Desbravador'], ['lideranca', 'Liderança']].map(([v, t]) =>
-      el('button', { id: 'tipo-' + v, 'aria-pressed': String(campos.tipo === v), onclick: () => { campos.tipo = v; abreEntrada(modo); } }, t))),
-    campo(novo ? 'Nome completo' : 'Nome completo (como você cadastrou)', 'nome', { type: 'text', autocomplete: 'name', autocapitalize: 'words', maxlength: 40 }),
+    campo(novo ? 'Seu primeiro nome' : 'Seu nome (como você cadastrou)', 'nome', { type: 'text', autocomplete: novo ? 'given-name' : 'name', autocapitalize: 'words', maxlength: 40 }),
     novo && !lider && lista('Sua classe', 'classe', CLASSES.map(c => [c.id, c.nome])),
     selUnidade,
-    novo && campo('Função (se tiver)', 'funcao', { type: 'text', autocomplete: 'off', maxlength: 40 }),
     campo(novo ? 'Crie um PIN de 4 números' : 'PIN (4 números)', 'pin', { type: 'password', inputmode: 'numeric', autocomplete: novo ? 'new-password' : 'current-password', maxlength: 4 }),
-    novo && campo(lider ? 'Código da liderança' : 'Código do clube (peça ao seu líder)', 'codigo', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }),
+    novo && !doLink && campo(lider ? 'Código da liderança' : 'Código do clube (peça ao seu líder)', 'codigo', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }),
     erro, manda,
-    el('button', { id: 'sem-conta', onclick: telaClasse }, 'Jogar sem conta (não conta no ranking)')));
+    el('button', { id: 'sem-conta', onclick: telaClasse }, 'Jogar sem conta (não conta no ranking)'),
+    novo && el('button', { id: 'troca-tipo', class: 'discreto', onclick: () => { campos.tipo = lider ? 'desbravador' : 'lideranca'; campos.codigo = ''; abreEntrada(modo); } }, lider ? 'Sou desbravador' : 'Sou da liderança')));
 
   if (unidades) poeAviso(); else api('unidades').then(r => {
     if (!aviso.isConnected) return;
@@ -339,15 +343,19 @@ function abreEntrada(modo) {
   async function envia() {
     if (manda.disabled) return;
     const c = campos, falta = !c.nome.trim() ? 'Escreva seu nome.' : novo && c.tipo === 'desbravador' && !c.classe ? 'Escolha a sua classe.'
-      : !c.unidade ? 'Escolha a sua unidade.' : !/^\d{4}$/.test(c.pin) ? 'O PIN tem 4 números.' : novo && !c.codigo.trim() ? 'Escreva o código que o líder passou.' : '';
+      : !c.unidade ? 'Escolha a sua unidade.' : !/^\d{4}$/.test(c.pin) ? 'O PIN tem 4 números.' : novo && !doLink && !c.codigo.trim() ? 'Escreva o código que o líder passou.' : '';
     erro.textContent = falta; if (falta) return erro.scrollIntoView({ block: 'nearest' });
     manda.disabled = true; manda.textContent = 'Aguarde…';
     const r = await entra(modo, novo
-      ? { p_nome: c.nome, p_tipo: c.tipo, p_classe: c.tipo === 'desbravador' ? c.classe : null, p_unidade: c.unidade, p_funcao: c.funcao, p_pin: c.pin, p_codigo: c.codigo }
+      ? { p_nome: c.nome, p_tipo: c.tipo, p_classe: c.tipo === 'desbravador' ? c.classe : null, p_unidade: c.unidade, p_funcao: '', p_pin: c.pin, p_codigo: doLink || c.codigo }
       : { p_nome: c.nome, p_unidade: c.unidade, p_pin: c.pin });
     manda.disabled = false; manda.textContent = novo ? 'Criar minha conta' : 'Entrar';
+    if (doLink && /^Código errado/.test(r.erro)) { // convite velho ou digitado errado: volta a pedir o código
+      guarda.grava('convite', null); history.replaceState(history.state, '', location.pathname + location.search); abreEntrada(modo);
+      const e = entrada.querySelector('.erro'); e.textContent = 'O código do link não valeu. Peça o código ao seu líder.'; return e.scrollIntoView({ block: 'nearest' });
+    }
     if (!r.token) { erro.textContent = r.erro || 'Não deu certo. Tente de novo.'; return erro.scrollIntoView({ block: 'nearest' }); }
-    campos.pin = campos.codigo = '';
+    campos.pin = campos.codigo = ''; guarda.grava('jaEntrou', true);
     entrou(); if (!escolheu()) telaPersonagem();
   }
 }
@@ -488,7 +496,9 @@ function trocaPin(x) {
 
 // ---------- começo ----------
 // quem chega neste aparelho escolhe o personagem antes de tudo; depois entra ou treina
-function inicio() { if (escolheu()) abreEntrada('entrar'); else telaPersonagem(() => { if (!jogador()) abreEntrada('entrar'); }); }
+// quem chega pelo convite e nunca entrou neste aparelho já cai em "Criar conta"
+const abrePorta = () => abreEntrada(convite() && !guarda.le('jaEntrou') ? 'cadastrar' : 'entrar');
+function inicio() { if (escolheu()) abrePorta(); else telaPersonagem(() => { if (!jogador()) abrePorta(); }); }
 monta(); redesenha();
 addEventListener('resize', monta);
 // reenvia o que ficou na fila e traz os resultados do banco (também ao voltar de um jogo pelo "voltar" do navegador)
