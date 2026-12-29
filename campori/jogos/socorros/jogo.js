@@ -4,7 +4,8 @@ import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, bola, linha } from '../../comum/pintura.js';
 import { sorteia } from '../../comum/perguntas.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
+preparaSons('bate');
 
 const PASSOS = ['Manter a calma', 'Ambiente seguro', 'Pedir ajuda: 192', 'Responde e respira?', 'Sangramento', 'Não mexer'];
 // três situações; a ordem e os passos são sempre os do caderno
@@ -115,7 +116,7 @@ function escolhe(botao, porque) {
   ACAO[S.n]();
 }
 function proximo() {
-  S.faz = null; S.n++; S.feito.add(S.n); som.crava();
+  S.faz = null; S.n++; S.feito.add(S.n); som.bate();
   if (S.n < 6) { J.placar({ Passo: `${S.n + 1}/6` }); return cartoes(); }
   S.fim = 0; painel.hidden = true;
 }
@@ -163,7 +164,7 @@ const ACAO = [
 ];
 function tira(i) {
   const q = S.perigos[i]; if (S.faz?.tipo !== 'perigos' || q.fora) return;
-  q.fora = .001; som.crava(); painel.querySelector(`[data-perigo="${q.id}"]`).disabled = true;
+  q.fora = .001; som.bate(); painel.querySelector(`[data-perigo="${q.id}"]`).disabled = true;
   if (S.perigos.every(x => x.fora)) espera(900, proximo);
 }
 function termina() {

@@ -5,7 +5,8 @@ import { personagem, CLUBE } from '../../comum/personagem.js';
 import { pinta, peca, ret, bola, linha, vara, amarra, placa, escreve, cenario, lampiao, folhas, acabamento, semear, mede, g as tinta } from '../../comum/pintura.js';
 import { CLASSES } from '../../comum/classes.js';
 import { sorteia } from '../../comum/perguntas.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
+preparaSons('arco', 'bate');
 
 const G = 1400, K = 6.8, PUXA = 230, MINIMO = 50, P0 = { x: 456, y: 510 }, REPOUSO = { x: -110, y: 122 };
 const CHAO = 725, ALVO_Y = 368, RAIO = [50, 50, 50, 43, 37, 32], LIMITE = 180, VALE = [15, 10, 5];
@@ -125,7 +126,7 @@ function volta(errou) { // a esfera não ficou no espaço
 function acertou() {
   const a = alvo(e.vez, e.relogio), t = e.tent[e.vez];
   e.pontos += VALE[Math.min(t, 3) - 1]; e.certas++; e.voo = null; e.sel = null; e.vez++; e.festa = 1.8; e.espera = .5;
-  som.crava(); som.certo(); solta(a.x, a.y, CLASSES[e.vez - 1].cor, 34);
+  som.bate(); som.certo(); solta(a.x, a.y, CLASSES[e.vez - 1].cor, 34);
   J.avisa(`${CLASSES[e.vez - 1].nome} no ${e.vez}º!`, 1500, 'bom');
   J.placar({ Esferas: `${e.vez}/6` }); marca();
   if (e.vez === 6) { e.acaba = e.relogio + 2; e.festa = 9; bandeja.hidden = true; }

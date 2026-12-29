@@ -6,7 +6,8 @@ import { RAIO, pontos } from './alvo.js';
 import { balanco, sorteiaVento, CANSA, FOLEGO } from './mira.js';
 import { jogo, meuVisual, el, calmo, pc, $ } from '../../comum/moldura.js';
 import { rodada } from '../../comum/perguntas.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
+preparaSons('arco', 'flecha', 'mergulho', 'torcida', 'risada');
 
 // META calibrada no testes/tiro.cjs: jogador médio com 4 de 5 perguntas derruba cerca de metade das vezes
 const FLECHAS = 5, POR_ACERTO = 5, META = 51, MAXIMO = 75;
@@ -164,7 +165,7 @@ function inicia() {
     const [ax, ay] = cena.naTela(cena.ponto(0, 0)), [, baixo] = cena.naTela(cena.ponto(0, -RAIO));
     const x = cena.pe ? cena.W * .7 : ax - cena.W * .15, y = cena.pe ? Math.min(cena.H * .76, baixo + cena.H * .3) : ay - cena.H * .16;
     grito(p ? `+${p}` : 'Fora!', falta > 0 && falta <= 10 ? `Faltam ${falta}!` : p === 10 ? 'NO AMARELO!' : p && p <= 3 ? 'Quase fora!' : '', x, y, p >= 7);
-    if (p >= 7) { cena.aproxima(1); cena.festa(1.6); }
+    if (p >= 7) { cena.aproxima(1); cena.festa(1.6); som.torcida(p === 10 ? .4 : .2); } else if (p <= 3) som.risada();
     if (!cai) {
       fala(p === 10 && 'centro', p >= 7 && p <= 9 && 'bem', p >= 4 && p <= 6 && 'pouco', p <= 3 && 'feio', falta <= 10 && 'falta');
       if (p >= 7 && p <= 9) cena.balanca();
@@ -186,7 +187,7 @@ function inicia() {
     escala = calmo ? 1 : .45; // câmera lenta curta
     await new Promise(ok => cena.derruba(ok));
     if (minha !== partida) return;
-    escala = 1; cena.festa(5); som.crava(); som.certo();
+    escala = 1; cena.festa(5); som.mergulho(); som.torcida(.6); setTimeout(som.risada, 1300);
     grito('TCHIBUM!', '', cena.W / 2, cena.H * (cena.pe ? .2 : .17));
     gritos.firstChild.classList.add('tchibum');
     await espera(3);

@@ -6,7 +6,8 @@ import { diretor } from './comum/diretor.js';
 import { el, $, calmo, botaoSom } from './comum/moldura.js';
 import { telaCheia } from './comum/tela.js';
 import { guarda } from './comum/conta.js';
-import { som, liga } from './comum/som.js';
+import { som, liga, preparaSons } from './comum/som.js';
+import { APICE, carregaMusica, pulaMusica, tocaMusica } from './comum/musica.js';
 
 const raiz = $('abertura'), hoje = new Date().toDateString();
 const C = { azul: '#2f6fd0', verm: '#cf3b32', verde: '#2f9950', cinza: '#8d939c', vinho: '#8a1f3d', ouro: '#e9b41c' };
@@ -14,7 +15,7 @@ const TURMA = [
   { corte: 'topete', pele: '#f6c9a0', cabelo: '#a9763e', classe: C.azul }, { ...CLUBE.cachos, classe: C.verm }, { corte: 'curto', pele: '#c98a5c', cabelo: '#3a2418', classe: C.verde },
   { corte: 'rabo', pele: '#fad3b4', cabelo: '#d8ae60', classe: C.cinza }, { corte: 'blackpower', pele: '#66391f', cabelo: '#1c1418', classe: C.vinho }, { corte: 'franjao', pele: '#e0ab7c', cabelo: '#1c1418', classe: C.ouro },
   { corte: 'degrade', pele: '#8a5334', cabelo: '#1c1418', classe: C.azul }, { ...CLUBE.liso, classe: C.verm }, { ...CLUBE.convidada, classe: C.ouro }];
-const ELA = 8, CORRE = 1.5, PROVAS = 3, ALVO = 4.5, TITULO = 5.4; // segundos em que cada cena começa
+const ELA = 8, CORRE = 1.5, PROVAS = 3, ALVO = 4.5, TITULO = 5.4, NOME = TITULO + .6; // segundos em que cada cena começa
 const FAIXAS = [['MEMÓRIA', C.azul, '#1c3f86', 2, 'atirar', .6], ['ESCALADA', C.verm, '#7a1f22', 6, 'escalar', .2], ['LABIRINTO', C.verde, '#1b5a34', 7, 'rastejar', .2],
   ['UNIFORME', C.cinza, '#4a4f58', 5, 'frente', .2], ['FOGUETE', C.vinho, '#4c1226', 0, 'bombear', .2], ['CROSS', C.ouro, '#8a5f10', 3, 'pular', .2]];
 
@@ -176,16 +177,18 @@ function desenha(t, filme) {
 }
 
 // ---------- roteiro ----------
-const SONS = [[.05, som.fogo], [.05, som.grilos], [CORRE, som.amanhece], ...FAIXAS.map((_, i) => [PROVAS + .08 + i * .2, () => som.tambor(i)]), [ALVO + .1, som.solta], [ALVO + .3, som.crava], [ALVO + .32, () => som.tambor(5)], [TITULO + .3, som.crava], [TITULO + .6, () => { som.tambor(0); som.fanfarra(); }]];
+const SONS = [[.05, som.fogo], [.05, som.grilos], ...FAIXAS.map((_, i) => [PROVAS + .08 + i * .2, () => som.tambor(i)]), [ALVO + .1, som.solta], [ALVO + .3, som.crava], [ALVO + .32, () => som.tambor(5)], [TITULO + .3, () => som.tambor(1)], [NOME, som.pancada], [TITULO + 1, som.torcida]];
 export async function abertura(carregaMapa) {
   const barra = $('ab-barra'), n = PASSOS.length + 1;
   const anda = i => { barra.style.transform = `scaleX(${i / n})`; return new Promise(ok => setTimeout(ok, 16)); }; // a pausa deixa a tela desenhar
+  const audio = Promise.all([carregaMusica('inicio'), preparaSons('fogo', 'grilos', 'tambor', 'arco', 'flecha', 'pancada', 'torcida')]);
   for (let i = 0; i < PASSOS.length; i++) { await PASSOS[i](); await anda(i + 1); }
-  const mapa = await carregaMapa(); await anda(n);
+  const mapa = await carregaMapa(); await Promise.race([audio, new Promise(ok => setTimeout(ok, 4000))]); // internet lenta: começa sem esperar a música
+   await anda(n);
 
   mede(); addEventListener('resize', mede); raiz.prepend(cv);
   let filme = false, t0 = performance.now(), antes = 0, tocou = 0, viva = true, jogar;
-  const pula = el('button', { id: 'ab-pular', hidden: true, onclick: () => vaiPara(TITULO) }, 'Pular ▸');
+  const pula = el('button', { id: 'ab-pular', hidden: true, onclick: () => { vaiPara(TITULO); pulaMusica(APICE - .6); } }, 'Pular ▸');
   const mostraJogar = () => { if (!jogar.hidden) return; pula.hidden = true; jogar.hidden = false; jogar.focus({ preventScroll: true, focusVisible: false }); guarda.grava('abertura', hoje); };
   function vaiPara(t) { t0 = performance.now() - t * 1000; antes = t; tocou = SONS.filter(s => s[0] < t).length; filme = true; pula.hidden = t >= TITULO; }
   (function laco(agora = performance.now()) {
@@ -196,10 +199,10 @@ export async function abertura(carregaMapa) {
   })();
   return new Promise(pronto => {
     jogar = el('button', { id: 'ab-jogar', class: 'principal', hidden: true, onclick: () => {
-      liga(); som.certo(); telaCheia(); raiz.classList.add('sai');
+      liga(); tocaMusica('inicio', { em: APICE, vol: .4 }); som.certo(); telaCheia(); raiz.classList.add('sai');
       setTimeout(() => { viva = false; removeEventListener('resize', mede); raiz.remove(); pronto(mapa); }, calmo ? 0 : 350);
     } }, 'TOQUE PARA JOGAR');
-    const comeca = el('button', { id: 'ab-comecar', class: 'principal', onclick: () => { liga(); telaCheia(); comeca.remove(); vaiPara(0); pula.focus({ preventScroll: true, focusVisible: false }); } }, 'TOQUE PARA COMEÇAR');
+    const comeca = el('button', { id: 'ab-comecar', class: 'principal', onclick: () => { liga(); tocaMusica('inicio', { em: APICE - NOME, vol: .5 }); telaCheia(); comeca.remove(); vaiPara(0); pula.focus({ preventScroll: true, focusVisible: false }); } }, 'TOQUE PARA COMEÇAR');
     $('ab-carrega').remove(); raiz.append(botaoSom(), pula, jogar);
     if (calmo || guarda.le('abertura') === hoje) vaiPara(TITULO); else { raiz.append(comeca); comeca.focus({ preventScroll: true, focusVisible: false }); }
     window.__ab = { ver(t, f = true) { viva = false; mede(); desenha(t, f); }, get arte() { return arte; } }; // usado só pelos testes

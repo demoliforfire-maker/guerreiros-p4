@@ -2,7 +2,7 @@
 import { CLASSES } from './classes.js';
 import { jogador, recorde, salva, visual } from './conta.js';
 import { sorteia } from './perguntas.js';
-import { som, liga, alternaMudo, estaMudo } from './som.js';
+import { som, liga, alternaMudo, aoMudar, estaMudo } from './som.js';
 export const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // computador com mouse: controles e instruções próprios
 export const pc = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -14,9 +14,9 @@ export function el(tag, attrs = {}, ...filhos) {
   e.append(...filhos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e;
 }
 export function botaoSom() {
-  const b = el('button', { id: 'som', class: 'redondo', onclick: () => { liga(); alternaMudo(); pinta(); som.clique(); } });
+  const b = el('button', { id: 'som', class: 'redondo', onclick: () => { liga(); alternaMudo(); som.clique(); } });
   const pinta = () => { b.textContent = estaMudo() ? '🔇' : '🔊'; b.setAttribute('aria-label', estaMudo() ? 'Ligar o som' : 'Desligar o som'); };
-  pinta(); return b;
+  pinta(); aoMudar(pinta); return b;
 }
 export const meuVisual = () => { const v = visual(); return { ...v, chave: Object.values(v).join(), classe: CLASSES.find(c => c.id === v.classe).cor, classeId: v.classe }; };
 

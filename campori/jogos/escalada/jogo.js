@@ -4,7 +4,8 @@ import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
 import { pinta, cenario, acabamento, peca, ret, bola, vara, amarra, bandeirolas, rnd, um, semear } from '../../comum/pintura.js';
 import { CLASSES } from '../../comum/classes.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
+preparaSons('bate', 'torcida');
 
 // referencias/caderno-texto.txt (conteudo/provas.json, "escalada")
 const PASSOS = [
@@ -113,7 +114,7 @@ function escolhe(k) {
   const lado = o.x >= G.c.x ? 1 : -1;
   G.de = { ...G.c }; G.para = { x: o.x - lado * MAOX, y: o.y + MAOY, t: lado > 0 ? .25 : .75 };
   G.dur = G.seguidos >= 3 ? .34 : certo ? .5 : .75; G.u = 0; G.fase = 'move'; G.opcoes = []; G.pega = o;
-  som.crava(); poeira(o.x, o.y, 9);
+  som.bate(); poeira(o.x, o.y, 9);
   if (G.seguidos >= 3) J.avisa('Sequência perfeita! Mais rápido!', 900, 'bom'); else if (certo) J.avisa('No ritmo!', 700, 'bom');
 }
 function chegou() { // puxa o corpo para a plataforma
@@ -168,7 +169,7 @@ function passo(dtReal) {
   } else {
     const e = suave(Math.min(1, u * 3));
     c.x = mistura(G.de.x, G.para.x, e); c.y = mistura(G.de.y, G.para.y, e); c.giro = 0;
-    if (u * 3 >= 1 && !G.festa) { G.festa = 1; som.certo(); poeira(c.x, TOPO, 14); J.avisa(G.topo.length === 6 ? 'Todos no topo!' : `${G.topo.length + 1} no topo!`, 1400, 'bom'); }
+    if (u * 3 >= 1 && !G.festa) { G.festa = 1; som.certo(); if (G.topo.length === 6) som.torcida(); poeira(c.x, TOPO, 14); J.avisa(G.topo.length === 6 ? 'Todos no topo!' : `${G.topo.length + 1} no topo!`, 1400, 'bom'); }
     if (u === 1) depoisDoTopo();
   }
 }

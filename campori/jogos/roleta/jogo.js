@@ -4,8 +4,9 @@ import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { BANCO, sorteia } from '../../comum/perguntas.js';
 import { CLASSES } from '../../comum/classes.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
 import { campo, roda, foguete, lancador, bomba, alvo } from './arte.js';
+preparaSons('foguete', 'bate', 'torcida');
 
 const G = 900, BICO = 110; // gravidade (px/s²) e altura de onde a garrafa sai
 const PASSO = Math.PI / 3, VOLTA = Math.PI * 2;
@@ -93,12 +94,12 @@ function lanca() {
   if (est.fase !== 'mira') return;
   if (est.pressao < 10) return J.avisa('Bombeie mais ar na garrafa!', 1400, 'ruim');
   est.fase = 'voo'; bombeando = false; voando = { t: 0, fim: duracao(est.pressao, est.angulo), p: est.pressao, a: est.angulo, v: est.vento };
-  ui.hidden = true; som.solta();
+  ui.hidden = true; som.foguete();
 }
 function pousa() {
   const x = onde(voando.p, voando.a, voando.v), d = Math.abs(x - est.alvo), pts = pontosDe(d);
   est.caiu = x; est.ganhou.push(pts); est.pontos += pts; est.fase = 'pousou'; placar();
-  pts >= 15 ? som.certo() : som.crava();
+  pts >= 15 ? (som.certo(), som.torcida(.35)) : som.bate();
   J.avisa(pts === 20 ? 'Bem no kit de cordas! +20' : pts ? `Perto! +${pts}` : x < est.alvo ? 'Caiu curto.' : 'Passou do alvo.', 2400, pts ? 'bom' : 'ruim');
   espera = est.rapido ? .1 : 2.6;
 }

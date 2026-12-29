@@ -5,8 +5,9 @@ import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
 import { diretor } from '../../comum/diretor.js';
 import { fonte } from '../../comum/pintura.js';
 import { CLASSES } from '../../comum/classes.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
 import { camadas, pecas, placaTrecho } from './cenario.js';
+preparaSons('torcida');
 
 const TRECHOS = [
   { ini: 600, curto: 'Madeirites', nome: 'Travessia com madeirites', treina: 'equilíbrio, coordenação e deslocamento seguro', faca: 'Toque em PULAR. Segure para pular mais alto.' },
@@ -158,7 +159,7 @@ function passo(dt) {
     else if (E.y < b.h - 8) { b.ok = b.caiu = true; erro('Bateu no madeirite! Pule antes.'); }
   }
   for (const c of E.cordas) if (!c.caiu && E.pos > c.a + 25 && E.pos < c.b - 15 && !rastejando()) { c.caiu = true; c.balanca = E.relogio; E.y = 0; E.vy = 0; erro('Bateu na corda! Segure ABAIXAR.'); }
-  if (E.pos >= CHEGADA) { E.fase = 'festa'; E.y = 0; solta(); bEsq.hidden = bDir.hidden = true; som.certo(); }
+  if (E.pos >= CHEGADA) { E.fase = 'festa'; E.y = 0; solta(); bEsq.hidden = bDir.hidden = true; som.certo(); som.torcida(); }
 }
 const pontosTrecho = i => Math.max(4, 16 - 4 * E.erros[i]);
 const bonus = () => Math.max(0, Math.min(20, Math.round(20 - (E.tempo - IDEAL))));

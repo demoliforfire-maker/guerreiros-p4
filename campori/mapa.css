@@ -12,7 +12,7 @@ body { background: linear-gradient(#3b3a78, #55592f 40%, #2b1a2e) }
 .parada.atual { border-color: #fff6d0; border-width: 5px }
 .parada:active:not(:disabled) { transform: translateX(-50%) translateY(3px) }
 
-#topo { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: start; padding: var(--cima) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); pointer-events: none }
+#topo { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: start; padding: var(--cima) calc(68px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); pointer-events: none }
 #topo .chip { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis }
 #topo .chip:last-child { justify-self: end }
 #topo h1 { font-size: clamp(18px, 2.2vw, 32px); color: #fff3da; background: rgba(38,20,46,.93); border: 3px solid var(--ouro); border-radius: 8px; padding: 6px 18px; white-space: nowrap }

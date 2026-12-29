@@ -4,8 +4,9 @@ import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, linha, luz, W, H } from '../../comum/pintura.js';
 import { sorteia } from '../../comum/perguntas.js';
-import { som } from '../../comum/som.js';
+import { som, preparaSons } from '../../comum/som.js';
 import { ICONES } from './icones.js';
+preparaSons('bate');
 
 // z: onde vale guardar. por: a explicação quando erra o lugar que o caderno manda.
 // usual + dica: costume de acampamento, que o caderno não cobra: vale em qualquer parte da mochila e só aparece como dica.
@@ -122,7 +123,7 @@ function guarda(vaga, zona, lado, de) {
     return;
   }
   const pts = it.erros === 0 ? 5 : it.erros === 1 ? 2 : 0;
-  it.pts = pts; som.crava(); navigator.vibrate?.(20);
+  it.pts = pts; som.bate(); navigator.vibrate?.(20);
   const g = { it, zona, lado, voando: true };
   (zona === 'casa' ? casa : guardados).push(g);
   voos.push({ it, de, para: () => zona === 'casa' ? { x: T.caixa.x + 50 + (casa.indexOf(g)) * ((T.caixa.w - 100) / 3), y: T.caixa.y + T.caixa.h * .62 } : lugar(g), t: 0, dur: calmo ? .1 : .3, g });

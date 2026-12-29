@@ -1,6 +1,8 @@
 // Mapa das 6 missões: trilha com as provas, entrada (login), personagem, ranking e painel do líder.
 import { api, entra, sai, atualiza, sessao, jogador, recorde, salva, salvaVisual, visual, guarda } from './comum/conta.js';
-import { el, $, meuVisual, calmo } from './comum/moldura.js';
+import { el, $, meuVisual, calmo, botaoSom } from './comum/moldura.js';
+import { liga } from './comum/som.js';
+import { tocaMusica } from './comum/musica.js';
 import { personagem, cabecinha, CLUBE, CORTES, CORES, ROSTO, CORPO } from './comum/personagem.js';
 import { CLASSES } from './comum/classes.js';
 import * as P from './comum/pintura.js';
@@ -269,12 +271,13 @@ function abreJogo(id, nome, href) {
   if (aberto) return;
   telaCheia().then(() => { if (aberto && DEITADOS.includes(id)) screen.orientation?.lock?.('landscape')?.catch(() => {}); });
   aberto = el('iframe', { id: 'jogo', src: href, title: nome, allow: 'fullscreen; autoplay' });
+  liga(); tocaMusica(id, { vol: .22 });
   tela.close(); $('app').inert = true; document.body.append(aberto); aberto.focus();
   history.pushState({ jogo: id }, '');
 }
 function fechaJogo() {
   if (!aberto) return;
-  aberto.remove(); aberto = null; try { screen.orientation?.unlock?.(); } catch {}
+  aberto.remove(); aberto = null; tocaMusica('inicio'); try { screen.orientation?.unlock?.(); } catch {}
   $('app').inert = false; redesenha(); sincroniza(); paradas[onde].focus({ preventScroll: true });
 }
 addEventListener('popstate', fechaJogo); // o "voltar" do celular fecha o jogo
@@ -492,6 +495,8 @@ addEventListener('resize', monta);
 const sincroniza = async () => { const tinha = jogador(); await atualiza(); redesenha(); if (tinha && !jogador()) abreEntrada('entrar'); };
 // chamado pelo entra.js quando a abertura termina
 export function comeca() {
+  document.body.append(botaoSom()); tocaMusica('inicio');
+  for (const t of ['click', 'keydown']) addEventListener(t, liga); // o navegador só libera o som depois de um toque
   requestAnimationFrame(laco);
   if (!jogador() && !guarda.le('convidado')) inicio(); else if (!escolheu()) telaPersonagem();
   sincroniza();
