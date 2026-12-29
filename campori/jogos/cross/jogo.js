@@ -1,5 +1,6 @@
 // Desbrava Cross (P6): corrida lateral com os 5 obstáculos na ordem do caderno. Textos de "treina": conteudo/provas.json.
 import { jogo, el, meuVisual, calmo, pc } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
 import { diretor } from '../../comum/diretor.js';
@@ -420,9 +421,7 @@ criaPalco(document.getElementById('palco'), {
 });
 J = jogo({
   id: 'cross', prova: 6, titulo: 'Desbrava Cross', maximo: 100, deitado: true,
-  como: ['Corra pelos 5 obstáculos. Errou? Levante e continue.', '▲ PULAR: direita ou espaço. Segure para ir mais alto.', '▼ ABAIXAR: esquerda ou seta para baixo. Segure.'],
-  pc: ['Corra pelos 5 obstáculos. Errou? Levante e continue.', '▲ PULAR: botão esquerdo do mouse, Espaço, W ou seta para cima. Segure para ir mais alto.', '▼ ABAIXAR: botão direito do mouse, S ou seta para baixo. Segure.', 'No sarrafo e no pneu: esquerda e direita (os dois botões do mouse, setas ou A e D).'],
-  previa(c) { c.width = 160; c.height = 224; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(personagem(meuVisual(), 'correr', { t: .1 }), 0, 0, 160, 224); },
+  tutorial,
   comeca() { prepara(); dedos.clear(); E = nova(); resto = 0; bEsq.hidden = bDir.hidden = false; },
 });
 // só para o teste: estado da corrida e relógio acelerado

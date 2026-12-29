@@ -1,5 +1,6 @@
 // P2 Escalada em Equipe: 7 escaladores, um por vez. A cada movimento só um apoio é firme.
 import { jogo, meuVisual, calmo } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
 import { pinta, cenario, acabamento, peca, ret, bola, vara, amarra, bandeirolas, rnd, um, semear } from '../../comum/pintura.js';
@@ -292,12 +293,7 @@ addEventListener('keydown', e => { if (!e.repeat && '123'.includes(e.key)) escol
 
 jogo({
   id: 'escalada', prova: 2, titulo: 'Escalada em Equipe', maximo: 100, comeca,
-  como: [
-    'Suba os 7, um por vez: meta de 5 no topo em 4 minutos.',
-    'Toque no apoio firme (dourado parado). Os outros escorregam.',
-    'Toque quando o anel fechar: sobe mais rápido.',
-    teclado ? 'Com o mouse, clique no apoio; no teclado, use 1, 2 e 3.' : 'Passo de segurança dá tempo extra.',
-  ],
+  tutorial,
 });
 
 // usado só pelo teste: estado em pixels da tela e acelerador de tempo

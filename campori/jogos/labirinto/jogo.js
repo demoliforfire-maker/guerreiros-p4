@@ -1,5 +1,6 @@
 // Labirinto das Classes (P3): três participantes engatinham no escuro atrás das 6 esferas.
 import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, sprite } from '../../comum/palco.js';
 import { deCima, CLUBE, PELES } from '../../comum/personagem.js';
 import { pinta, peca, ret, bola, placa, escreve, semear, rnd, um, g as tinta } from '../../comum/pintura.js';
@@ -331,7 +332,6 @@ const lab = window.__lab = { acel: 1, C, vao, get e() { return estado; } };
 
 jogo({
   id: 'labirinto', prova: 3, titulo: 'Labirinto das Classes', maximo: 100, deitado: true,
-  como: ['Engatinhe e ache as 6 esferas. Com 5 você já vence!', 'No celular: use o direcional da esquerda. No computador: setas ou WASD.', 'TROCAR (ou teclas 1, 2, 3) muda de participante.', 'Você tem 5 minutos.'],
-  pc: ['Engatinhe e ache as 6 esferas. Com 5 você já vence!', 'Setas ou WASD movem. Espaço (ou 1, 2, 3) troca de participante.', 'M abre o mapa.', 'Você tem 5 minutos.'],
+  tutorial,
   comeca,
 });

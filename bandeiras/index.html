@@ -200,6 +200,13 @@ html.campori :is(.extras,.jogador,#modo-tv){display:none}
   html.campori .mastros,html.campori .lados{max-width:440px;margin-inline:auto}
   html.campori .haste{height:36px}
 }
+/* Mini tutorial animado, em cima do "Como jogar" (6 s em laço) */
+.demo{margin:10px auto;width:min(100%,380px);background:var(--card);border:2px solid var(--borda);border-radius:20px;overflow:hidden}
+.demo svg{display:block;width:100%;height:auto}
+.demo g[class^=d-],.demo rect[class^=d-],.demo text[class^=d-]{animation:6s ease-in-out infinite both}
+.demo .d-some{animation-name:d-some}@keyframes d-some{0%,48%{opacity:0}54%,96%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.demo *{animation:none!important}}
+.demo .d-mao{animation-name:d-mao}@keyframes d-mao{0%,8%{transform:translate(var(--x),var(--y))}42%{transform:none}47%{transform:scale(.86)}52%,100%{transform:none}}
 </style>
 </head>
 <body>
@@ -499,9 +506,17 @@ function telaRanking() {
   $('#apagar').onclick = () => confirmar('Apagar o ranking?', 'Todos os nomes e pontos deste aparelho vão sumir.', 'Apagar ranking', () => { gravar('band-ranking', []); telaRanking(); });
 }
 
+// dedo (celular) ou seta (computador), com a ponta em (x, y); vem de (dx, dy)
+const demoMao = (x, y, dx, dy, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="d-mao" style="--x:${dx / k}px;--y:${dy / k}px">${toque()
+  ? '<g transform="rotate(-18)" stroke="#5b2a1a" stroke-width="3" stroke-linejoin="round"><path d="M-6 6a6 6 0 0 1 12 0v16h12a8 8 0 0 1 8 8v8a14 14 0 0 1-14 14H4A14 14 0 0 1-8 40Z" fill="#ffe0c2"/></g>'
+  : '<path d="M0 0v34l8-7 7 15 7-3-7-15h11Z" fill="#fff" stroke="#161616" stroke-width="3" stroke-linejoin="round"/>'}</g></g>`;
+const demoMastros = () => { const f = (id, x, y) => `<image href="${B[id].img}" x="${x - 41}" y="${y}" width="82" height="56"/>`;
+  return `<svg viewBox="0 0 380 230" aria-hidden="true"><rect width="380" height="230" fill="#e4f0f7"/><rect y="150" width="380" height="80" fill="#cfe0b8"/>${[70, 190, 310].map(x => `<path d="M${x} 158V22" stroke="#8d8d8d" stroke-width="7" stroke-linecap="round"/>`).join('')}
+    ${f('bahia', 70, 34)}<rect x="149" y="30" width="82" height="60" rx="8" fill="#fff9" stroke="#d95b25" stroke-width="3" stroke-dasharray="8 6"/><g class="d-mao" style="--x:-100px;--y:132px">${f('brasil', 190, 32)}</g>${f('desbravadores', 270, 166)}${demoMao(196, 66, -100, 132)}</svg>`; };
 function explicar(m) {
   const d = MODOS[m];
   tela(`<div class="cartao"><h2>${d.nome}</h2><p>${d.oque}</p><p><b>Seu objetivo:</b> ${d.objetivo}</p>
+    <div class="demo">${demoMastros()}</div>
     <h3>A regra em 3 passos</h3><ol class="passos">${d.passos().map(([ic, t], i) => `<li><span class="n" aria-hidden="true">${i + 1}</span><span>${ic} ${t}</span></li>`).join('')}</ol>
     ${d.extra()}
     ${feito(m) ? `<p class="feito-msg" id="feito">✓ Feito: ${feito(m).pct}%</p><p class="sub">Você já jogou. Sua pontuação está guardada.</p>`

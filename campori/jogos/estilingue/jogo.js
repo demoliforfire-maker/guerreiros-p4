@@ -1,5 +1,6 @@
 // Estilingue gigante (P3): lançar as esferas nos espaços, na ordem das classes.
 import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, sprite, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { pinta, peca, ret, bola, linha, vara, amarra, placa, escreve, cenario, lampiao, folhas, acabamento, semear, mede, g as tinta } from '../../comum/pintura.js';
@@ -279,7 +280,6 @@ adianta();
 
 jogo({
   id: 'estilingue', prova: 3, titulo: 'Estilingue Gigante', maximo: 100, deitado: true,
-  como: ['Ponha as 6 esferas na ordem das classes.', 'Toque numa esfera, arraste o dedo (ou o mouse) para trás e solte.', 'No teclado: 1 a 6 ou Tab escolhem, setas ajustam, Espaço solta.', 'Acertar de primeira vale mais. Você tem 3 minutos.'],
-  pc: ['Ponha as 6 esferas na ordem das classes.', 'Clique numa esfera (ou teclas 1 a 6). Segure o botão esquerdo, puxe para trás e solte.', 'Só no teclado: setas ajustam a força e o ângulo, Espaço solta.', 'Botão direito cancela a puxada. Você tem 3 minutos.'],
+  tutorial,
   comeca,
 });

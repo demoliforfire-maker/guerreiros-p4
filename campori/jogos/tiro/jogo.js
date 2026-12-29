@@ -5,6 +5,7 @@ import { frente } from './frente.js';
 import { RAIO, pontos } from './alvo.js';
 import { balanco, sorteiaVento, CANSA, FOLEGO } from './mira.js';
 import { jogo, meuVisual, el, calmo, pc, $ } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { rodada } from '../../comum/perguntas.js';
 import { som, preparaSons } from '../../comum/som.js';
 preparaSons('arco', 'flecha', 'mergulho', 'torcida', 'risada');
@@ -243,7 +244,7 @@ function inicia() {
     if (e.pointerType === 'mouse' && pc) return;
     // o toque do botão Continuar (ou um toque duplo nele) não chega a atirar
     if (fase !== 'mira' || e.button || dedo || naMira < .25) return;
-    dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: 0, quando: performance.now() };
+    dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: 0, quando: e.timeStamp }; // hora do toque, não a do código: celular lento atrasa o código
     try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
   canvas.addEventListener('pointermove', e => {
@@ -255,7 +256,7 @@ function inicia() {
   canvas.addEventListener('pointerup', e => {
     if (dedo?.id !== e.pointerId) return;
     const d = dedo; dedo = null;
-    if (performance.now() - d.quando >= 150 || d.andou > 10) atira();
+    if (e.timeStamp - d.quando >= 150 || d.andou > 10) atira();
   });
   canvas.addEventListener('pointercancel', () => { dedo = null; });
   addEventListener('keydown', e => {
@@ -371,8 +372,7 @@ function inicia() {
 
   jogo({
     id: 'tiro', prova: 1, titulo: 'Tiro ao Alvo da Memória', maximo: MAXIMO,
-    como: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Segure FIRMAR com um dedo. Com o outro, arraste e solte para atirar.', 'O fôlego do anel dourado acaba! Mire contra o vento.', `Faça ${META} pontos e o diretor cai no tanque!`],
-    pc: ['Responda antes de cada flecha: errou, o braço treme muito.', 'Mire com o mouse. Segure o BOTÃO DIREITO (ou Shift) para firmar a mira e clique com o ESQUERDO para atirar.', 'O fôlego do anel dourado acaba! Mire contra o vento.', `Faça ${META} pontos e o diretor cai no tanque!`],
+    tutorial,
     comeca,
   });
   diz('Tá marcando, ó azideia!', 1e9);

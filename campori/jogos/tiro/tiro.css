@@ -86,3 +86,6 @@ body:not(.pc) #dica-mira { left: calc(138px + env(safe-area-inset-left)) }
   #folha button, #folha .botao { min-height: 46px; padding-block: 8px }
 }
 @media (prefers-reduced-motion: reduce) { #mao { display: none } }
+/* capa com o tutorial: à esquerda, sem tapar o diretor nem a plateia */
+@media (orientation: portrait) { body[data-fase="inicio"] #folha > .painel { max-height: 64dvh } }
+@media (orientation: landscape) and (max-height: 500px) { body[data-fase="inicio"] #folha { right: auto; width: 54vw; padding: 62px 0 8px 12px } body[data-fase="inicio"] #folha > .painel { width: 100%; margin: auto 0; padding: 8px } .tuto-texto { font-size: 15px } .tuto { gap: 8px } }

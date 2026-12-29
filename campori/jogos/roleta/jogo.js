@@ -1,5 +1,6 @@
 // Roleta das classes e Foguete: 6 giros com pergunta e 2 lançamentos do foguete de garrafa PET no kit de cordas.
 import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { BANCO, sorteia } from '../../comum/perguntas.js';
@@ -298,8 +299,6 @@ palco = criaPalco(document.getElementById('palco'), { larg: 900, alt: 900, desen
 
 jogo({
   id: 'roleta', prova: 5, titulo: 'Roleta e Foguete', maximo: 100,
-  como: ['Gire 6 vezes e responda sobre cada classe (10 pontos).', 'Lance o foguete 2 vezes no kit de cordas (até 20 cada).', 'Resposta certa aumenta a linha de mira do foguete.'],
-  pc: ['Gire 6 vezes (botão GIRAR, arraste a roda ou Espaço) e responda com 1 a 4.', 'Foguete: segure Espaço para bombear, setas ou roda do mouse mudam o ângulo, Enter lança e S solta o ar.', 'Resposta certa aumenta a linha de mira do foguete.'],
-  previa(cv) { cv.width = cv.height = 150; cv.getContext('2d').drawImage(rodaCv, 0, 0, 150, 150); },
+  tutorial,
   comeca,
 });

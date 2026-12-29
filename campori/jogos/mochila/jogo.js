@@ -1,5 +1,6 @@
 // Arrumando a mochila (prova 6): arrastar (ou tocar, ou teclado) os itens para as partes da mochila.
 import { jogo, calmo, meuVisual } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, linha, luz, W, H } from '../../comum/pintura.js';
@@ -278,8 +279,7 @@ addEventListener('resize', () => requestAnimationFrame(() => { if (J?.jogando) {
 
 jogo({
   id: 'mochila', prova: 6, titulo: 'Arrumando a mochila', maximo: 100,
-  como: ['Arraste cada item para o lugar certo (ou toque nele e depois no lugar).', 'Nem tudo vai para o acampamento: o que não precisa fica em casa.', 'Divida o peso entre o lado esquerdo e o direito.'],
-  pc: ['Arraste cada item com o mouse para o lugar certo (ou clique nele e depois no lugar).', 'Teclado: o número escolhe o item; Q W, A S, Z X escolhem a parte da mochila e C deixa em casa.', 'Nem tudo vai para o acampamento: o que não precisa fica em casa.', 'Divida o peso entre o lado esquerdo e o direito.'],
+  tutorial,
   comeca(j) {
     J = j; tempo = 0; fim = null; sel = mao = toque = null; voos = []; guardados = []; casa = []; treme = []; inclina = 0;
     itens = sorteia([...CADERNO, ...sorteia(INTRUSOS).slice(0, 4).map(([id, nome]) => ({ id, nome, fora: true, peso: 0 }))]).map(i => ({ ...i, erros: 0, pts: 0 }));

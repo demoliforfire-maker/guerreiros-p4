@@ -1,5 +1,6 @@
 // Primeiros socorros (prova 6): os 6 passos do caderno, na ordem, numa cena que muda a cada escolha.
 import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
+import { tutorial } from './tutorial.js';
 import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
 import { personagem, CLUBE } from '../../comum/personagem.js';
 import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, bola, linha } from '../../comum/pintura.js';
@@ -283,8 +284,7 @@ addEventListener('keydown', e => {
 
 jogo({
   id: 'socorros', prova: 6, titulo: 'Primeiros socorros', maximo: 100,
-  como: ['Um colega se machucou. Escolha o que fazer, um passo de cada vez, na ordem do caderno.', 'Acertar de primeira vale mais.', 'É treino: não substitui um curso de primeiros socorros.'],
-  pc: ['Um colega se machucou. Escolha o que fazer, um passo de cada vez, na ordem do caderno.', 'Clique ou use as teclas 1, 2 e 3. Para segurar, mantenha o clique ou o Espaço.', 'Acertar de primeira vale mais.', 'É treino: não substitui um curso de primeiros socorros.'],
+  tutorial,
   comeca,
 });
 // o painel some junto com a partida

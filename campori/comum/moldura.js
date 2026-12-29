@@ -1,6 +1,7 @@
 // Moldura comum dos jogos: tela inicial, placar, avisos, pergunta, resultado e envio da pontuação.
 import { CLASSES } from './classes.js';
-import { jogador, recorde, salva, visual } from './conta.js';
+import { jogador, recorde, salva, visual, guarda } from './conta.js';
+import { telaTutorial } from './tutorial.js';
 import { sorteia } from './perguntas.js';
 import { som, liga, alternaMudo, aoMudar, estaMudo } from './som.js';
 export const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,7 +21,7 @@ export function botaoSom() {
 }
 export const meuVisual = () => { const v = visual(); return { ...v, chave: Object.values(v).join(), classe: CLASSES.find(c => c.id === v.classe).cor, classeId: v.classe }; };
 
-/* jogo({ id, prova, titulo, maximo, como: ['frase', …], deitado, pc: [instruções com mouse e teclado]?, previa(canvas)?, comeca(J), sai()? })
+/* jogo({ id, prova, titulo, maximo, tutorial: [passos, ver tutorial.js], deitado, comeca(J) })
    id: o do banco. comeca(J) roda a cada partida (tem de zerar tudo). Chame J.fim(pontos, …) uma vez, no fim. */
 export function jogo(def) {
   const raiz = document.body, hud = el('div', { id: 'hud', hidden: true }), aviso = el('div', { id: 'aviso', role: 'status', hidden: true }), folha = el('section', { id: 'folha' });
@@ -75,17 +76,25 @@ export function jogo(def) {
   };
   function mostra(...x) { folha.replaceChildren(el('div', { class: 'painel' }, x)); folha.hidden = false; folha.scrollTop = 0; folha.querySelector('.principal')?.focus({ preventScroll: true }); }
   function comeca() {
+    guarda.grava('tutorial-' + def.id, true);
     liga(); som.clique(); acabou = false; inicio = performance.now(); parado = 0;
     hud.replaceChildren(); hud.hidden = false; folha.hidden = true; raiz.querySelectorAll('#pergunta').forEach(p => p.remove()); raiz.dataset.fase = 'jogo';
     def.comeca(J);
   }
+  // capa = mini tutorial. Na primeira vez a pessoa passa pelos passos (ou pula); depois o Jogar já fica na mão.
   function capa() {
     raiz.dataset.fase = 'inicio'; hud.hidden = true;
-    const feito = recorde(def.id), cv = def.previa && el('canvas', { class: 'previa', 'aria-hidden': true });
-    mostra(el('p', { class: 'rotulo' }, `Prova ${def.prova} · Guerreiros de Davi`), el('h1', {}, def.titulo), cv, el('ul', { class: 'como' }, (pc && def.pc || def.como).map(x => el('li', {}, x))),
-      el('button', { class: 'principal', onclick: comeca }, 'Jogar'),
-      el('p', { class: 'estado' }, !jogador() ? 'Para contar no ranking, entre com seu nome no mapa.' : feito === null ? 'Vale a sua melhor partida no ranking.' : `Seu recorde: ${feito} pontos. Jogue de novo para subir no ranking!`));
-    if (cv) def.previa(cv);
+    const passos = def.tutorial, feito = recorde(def.id), visto = guarda.le('tutorial-' + def.id), { cv, mostra: cena } = telaTutorial();
+    let i = 0;
+    const frase = el('p', { class: 'tuto-texto', 'aria-live': 'polite' }), conta = el('span', { class: 'tuto-conta' });
+    const vai = n => { i = n; const p = passos[i]; frase.textContent = pc && p.pc || p.texto; conta.textContent = `${i + 1} de ${passos.length}`; antes.disabled = !i; depois.disabled = i === passos.length - 1; if (!visto) { segue.textContent = depois.disabled ? 'Jogar' : 'Próximo'; pula.hidden = depois.disabled; } cena(p); };
+    const muda = s => { if (passos[i + s]) { som.clique(); vai(i + s); } };
+    const antes = el('button', { class: 'tuto-seta', 'aria-label': 'Passo anterior', onclick: () => muda(-1) }, '◀'), depois = el('button', { class: 'tuto-seta', 'aria-label': 'Próximo passo', onclick: () => muda(1) }, '▶');
+    const segue = el('button', { class: 'principal', onclick: () => visto || i === passos.length - 1 ? comeca() : muda(1) }, 'Jogar'), pula = el('button', { class: 'tuto-pula', hidden: !!visto, onclick: comeca }, 'Pular tutorial');
+    mostra(el('div', { class: 'tuto' }, el('div', { class: 'tuto-quadro' }, cv, el('div', { class: 'tuto-passos' }, antes, conta, depois)),
+      el('div', { class: 'tuto-lado' }, el('h1', {}, def.titulo), frase, segue, pula, el('p', { class: 'estado' }, !jogador() ? 'Para contar no ranking, entre com seu nome no mapa.' : feito === null ? '' : `Seu recorde: ${feito} pontos.`))));
+    addEventListener('keydown', function tecla(e) { if (raiz.dataset.fase !== 'inicio') return removeEventListener('keydown', tecla); if (e.key === 'ArrowRight') muda(1); if (e.key === 'ArrowLeft') muda(-1); });
+    vai(0);
   }
   addEventListener('visibilitychange', () => { if (document.hidden) desdePausa = performance.now(); else if (desdePausa) { parado += performance.now() - desdePausa; desdePausa = 0; } });
   capa();
