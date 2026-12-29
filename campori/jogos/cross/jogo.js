@@ -112,9 +112,10 @@ function passoRitmo(m, dt) {
   if (i < R.t.length && r.t > R.t[i] + JANELA) { r.feito.push(false); r.pausa = .9; erro(m === 'ponte' ? 'A tábua balançou! Sigam juntos.' : 'O pneu escapou! Contem juntos.', false); }
 }
 const lamaEm = x => E.lamas.find(l => !l.ok && x > l.a + 20 && x < l.b - 20);
+// quem caiu na lama atravessa por dentro dela, não por cima
+const fundoLama = x => { const l = E.lamas.find(l => l.ok && x > l.a && x < l.b); return l ? 45 * Math.min(1, (x - l.a) / 20, (l.b - x) / 30) : 0; };
 const piso = x => 45 * Math.max(0, Math.min(1, (x - SARRAFO[0] + 40) / 60, (SARRAFO[1] + 20 - x) / 60));
-const cordaEm = x => E.cordas.find(c => x > c.a - 10 && x < c.b + 10);
-const rastejando = () => { const c = cordaEm(E.pos); return (c?.caiu && E.queda <= 0) || (modo() === 'corre' && E.y <= 0 && E.queda <= 0 && [...dedos.values()].includes(-1)); };
+const rastejando = () => modo() === 'corre' && E.y <= 0 && E.queda <= 0 && [...dedos.values()].includes(-1); // só com o comando apertado, nunca sozinho
 
 function passo(dt) {
   E.relogio += dt; E.tremor = Math.max(0, E.tremor - dt); E.pulinho = Math.max(0, E.pulinho - dt);
@@ -158,7 +159,7 @@ function passo(dt) {
     if (E.pos > b.x + 38) b.ok = true;
     else if (E.y < b.h - 8) { b.ok = b.caiu = true; erro('Bateu no madeirite! Pule antes.'); }
   }
-  for (const c of E.cordas) if (!c.caiu && E.pos > c.a + 25 && E.pos < c.b - 15 && !rastejando()) { c.caiu = true; c.balanca = E.relogio; E.y = 0; E.vy = 0; erro('Bateu na corda! Segure ABAIXAR.'); }
+  for (const c of E.cordas) if (!c.caiu && E.pos > c.a + 25 && E.pos < c.b - 15 && !rastejando()) { c.caiu = true; c.balanca = E.relogio; E.y = 0; E.vy = 0; erro('A corda caiu! Na próxima, segure ABAIXAR.'); }
   if (E.pos >= CHEGADA) { E.fase = 'festa'; E.y = 0; solta(); bEsq.hidden = bDir.hidden = true; som.certo(); som.torcida(); }
 }
 const pontosTrecho = i => Math.max(4, 16 - 4 * E.erros[i]);
@@ -243,12 +244,12 @@ const madeirites = {}; const sprites = h => madeirites[h] ||= obj.madeirite(h);
 function cordas() {
   for (const c of E.cordas) {
     const a = X(c.a), b = X(c.b); if (b < v.x - 100 || a > v.x + v.w + 100) continue;
-    const bal = c.balanca && !calmo ? Math.sin((E.relogio - c.balanca) * 24) * Math.max(0, 14 - (E.relogio - c.balanca) * 12) : 0;
+    const cai = c.caiu ? 156 * (calmo ? 1 : Math.min(1, ((E.relogio - c.balanca) / .35) ** 2)) : 0; // quem bate derruba a corda no chão
     const n = Math.max(1, Math.round((b - a) / 220));
     for (let i = 0; i <= n; i++) {
       const x = a + (b - a) * i / n;
       if (naTela(x, 40)) g.drawImage(obj.poste, x - 24, CHAO - 166);
-      if (i < n) { const prox = a + (b - a) * (i + 1) / n; corda(x, CHAO - 146 + bal, prox, CHAO - 146 + bal, 6); corda(x, CHAO - 128 - bal, prox, CHAO - 128 - bal, 6); }
+      if (i < n) { const prox = a + (b - a) * (i + 1) / n; corda(x, CHAO - 146 + cai, prox, CHAO - 146 + cai, 6); corda(x, CHAO - 128 + cai, prox, CHAO - 128 + cai, 6); }
     }
   }
 }
@@ -306,7 +307,7 @@ function equipe(m) {
   }
 }
 function jogador(m) {
-  const x = X(E.pos), chao = CHAO - piso(E.pos), y = chao - E.y;
+  const x = X(E.pos), chao = CHAO - piso(E.pos) + fundoLama(E.pos), y = chao - E.y;
   let pose = 'correr', t = E.passo, giro = 0, dy = 0;
   if (E.fase === 'capa') t = .1;
   else if (E.fase === 'festa' && E.pos >= CHEGADA + 280) { pose = 'pular'; dy = calmo ? 0 : -Math.abs(Math.sin(E.festa * 6)) * 34; }
