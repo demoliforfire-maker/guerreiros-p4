@@ -1,15 +1,14 @@
 // Abertura do jogo: a barra acende a fogueira enquanto tudo carrega, um toque liga o som e começa o filme de 5 segundos.
-// O filme passa uma vez por dia em cada aparelho; depois vai direto ao título. Voltando de um jogo, não aparece.
+// O filme passa toda vez que o site abre (pedido do usuário); quem não quer ver toca em Pular.
 import * as P from './comum/pintura.js';
 import { personagem, CLUBE } from './comum/personagem.js';
 import { diretor } from './comum/diretor.js';
 import { el, $, calmo, botaoSom } from './comum/moldura.js';
 import { telaCheia } from './comum/tela.js';
-import { guarda } from './comum/conta.js';
 import { som, liga, preparaSons } from './comum/som.js';
 import { APICE, carregaMusica, pulaMusica, tocaMusica } from './comum/musica.js';
 
-const raiz = $('abertura'), hoje = new Date().toDateString();
+const raiz = $('abertura');
 const C = { azul: '#2f6fd0', verm: '#cf3b32', verde: '#2f9950', cinza: '#8d939c', vinho: '#8a1f3d', ouro: '#e9b41c' };
 const TURMA = [
   { corte: 'topete', pele: '#f6c9a0', cabelo: '#a9763e', classe: C.azul }, { ...CLUBE.cachos, classe: C.verm }, { corte: 'curto', pele: '#c98a5c', cabelo: '#3a2418', classe: C.verde },
@@ -143,7 +142,7 @@ function alvo(t) {
   if (u > .3) {
     const v = u - .3; sorteios.forEach(([a, b], i) => { const r = freia(Math.min(1, v * 1.6)) * (160 + b * 760); c.fillStyle = [C.azul, C.verm, C.verde, C.ouro, '#fff3da', C.vinho][i % 6]; c.fillRect(meio + Math.cos(a * 6.28) * r, y + Math.sin(a * 6.28) * r * .8 + v * v * 300, 13, 13); });
     c.save(); c.translate(meio + (pe ? 150 : 430), y - (pe ? 470 : 240)); c.rotate(-.12); poe(arte.tchac, 0, 0, passa(entre(0, .16, v))); c.restore();
-    c.fillStyle = `rgba(255,246,214,${.55 * entre(.25, 0, v)})`; c.fillRect(0, 0, W, H);
+    if (!calmo) { c.fillStyle = `rgba(255,246,214,${.55 * entre(.25, 0, v)})`; c.fillRect(0, 0, W, H); }
   }
 }
 function titulo(t) {
@@ -177,11 +176,12 @@ function desenha(t, filme) {
 }
 
 // ---------- roteiro ----------
-const SONS = [[.05, som.fogo], [.05, som.grilos], ...FAIXAS.map((_, i) => [PROVAS + .08 + i * .2, () => som.tambor(i)]), [ALVO + .1, som.solta], [ALVO + .3, som.crava], [ALVO + .32, () => som.tambor(5)], [TITULO + .3, () => som.tambor(1)], [NOME, som.pancada], [TITULO + 1, som.torcida]];
+const SONS = [[.05, som.fogo], [.05, som.grilos], [.1, som.labareda], [.45, () => som.risada(.35)], [CORRE - .1, som.vento], ...[.15, .35, .55, .75, .95, 1.15, 1.35].map(q => [CORRE + q, som.passo]),
+  ...FAIXAS.flatMap((_, i) => [[PROVAS + i * .2, () => som.vento(.3)], [PROVAS + .08 + i * .2, () => som.tambor(i)]]), [ALVO + .1, som.solta], [ALVO + .3, som.crava], [ALVO + .32, () => som.tambor(5)], [TITULO, som.vento], [TITULO + .3, () => som.tambor(1)], [NOME, som.pancada], [TITULO + .8, som.bate], [TITULO + 1, som.torcida]];
 export async function abertura(carregaMapa) {
   const barra = $('ab-barra'), n = PASSOS.length + 1;
   const anda = i => { barra.style.transform = `scaleX(${i / n})`; return new Promise(ok => setTimeout(ok, 16)); }; // a pausa deixa a tela desenhar
-  const audio = Promise.all([carregaMusica('inicio'), preparaSons('fogo', 'grilos', 'tambor', 'arco', 'flecha', 'pancada', 'torcida')]);
+  const audio = Promise.all([carregaMusica('inicio'), preparaSons('fogo', 'grilos', 'tambor', 'arco', 'flecha', 'pancada', 'torcida', 'risada', 'labareda', 'passo', 'vento', 'bate')]);
   for (let i = 0; i < PASSOS.length; i++) { await PASSOS[i](); await anda(i + 1); }
   const mapa = await carregaMapa(); await Promise.race([audio, new Promise(ok => setTimeout(ok, 4000))]); // internet lenta: começa sem esperar a música
    await anda(n);
@@ -189,12 +189,12 @@ export async function abertura(carregaMapa) {
   mede(); addEventListener('resize', mede); raiz.prepend(cv);
   let filme = false, t0 = performance.now(), antes = 0, tocou = 0, viva = true, jogar;
   const pula = el('button', { id: 'ab-pular', hidden: true, onclick: () => { vaiPara(TITULO); pulaMusica(APICE - .6); } }, 'Pular ▸');
-  const mostraJogar = () => { if (!jogar.hidden) return; pula.hidden = true; jogar.hidden = false; jogar.focus({ preventScroll: true, focusVisible: false }); guarda.grava('abertura', hoje); };
+  const mostraJogar = () => { if (!jogar.hidden) return; pula.hidden = true; jogar.hidden = false; jogar.focus({ preventScroll: true, focusVisible: false }); };
   function vaiPara(t) { t0 = performance.now() - t * 1000; antes = t; tocou = SONS.filter(s => s[0] < t).length; filme = true; pula.hidden = t >= TITULO; }
   (function laco(agora = performance.now()) {
     if (!viva) return;
     let t = (agora - t0) / 1000; if (filme && t - antes > .25 && t < TITULO) { t0 += (t - antes - .03) * 1000; t = antes + .03; } antes = t; // travou ou trocou de aba: continua de onde estava
-    if (filme) { while (tocou < SONS.length && SONS[tocou][0] <= t) SONS[tocou++][1](); if (t > TITULO + 1.1 || calmo) mostraJogar(); }
+    if (filme) { while (tocou < SONS.length && SONS[tocou][0] <= t) SONS[tocou++][1](); if (t > TITULO + 1.1) mostraJogar(); }
     desenha(Math.max(0, t), filme); requestAnimationFrame(laco);
   })();
   return new Promise(pronto => {
@@ -204,7 +204,7 @@ export async function abertura(carregaMapa) {
     } }, 'TOQUE PARA JOGAR');
     const comeca = el('button', { id: 'ab-comecar', class: 'principal', onclick: () => { liga(); tocaMusica('inicio', { em: APICE - NOME, vol: .5 }); telaCheia(); comeca.remove(); vaiPara(0); pula.focus({ preventScroll: true, focusVisible: false }); } }, 'TOQUE PARA COMEÇAR');
     $('ab-carrega').remove(); raiz.append(botaoSom(), pula, jogar);
-    if (calmo || guarda.le('abertura') === hoje) vaiPara(TITULO); else { raiz.append(comeca); comeca.focus({ preventScroll: true, focusVisible: false }); }
+    raiz.append(comeca); comeca.focus({ preventScroll: true, focusVisible: false });
     window.__ab = { ver(t, f = true) { viva = false; mede(); desenha(t, f); }, get arte() { return arte; } }; // usado só pelos testes
   });
 }

@@ -187,7 +187,7 @@ function inicia() {
     escala = calmo ? 1 : .45; // câmera lenta curta
     await new Promise(ok => cena.derruba(ok));
     if (minha !== partida) return;
-    escala = 1; cena.festa(5); som.mergulho(); som.torcida(.6); setTimeout(som.risada, 1300);
+    escala = 1; cena.festa(5); som.mergulho(); som.torcida(.6); setTimeout(() => som.risada(), 1300);
     grito('TCHIBUM!', '', cena.W / 2, cena.H * (cena.pe ? .2 : .17));
     gritos.firstChild.classList.add('tchibum');
     await espera(3);
