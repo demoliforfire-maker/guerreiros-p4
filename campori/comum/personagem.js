@@ -1,6 +1,6 @@
 // Porta de entrada dos personagens: personagem(opções, pose, { t, i, um, dy, capacete }) devolve um canvas de 80x112 com os pés a 4 px da base.
 // Poses: frente, festa, lado, andar, correr, pular, abaixar, rastejar, equilibrar, carregar, puxar, bombear, ajoelhar, sentado, atirar, escalar (de costas).
-import { heroi, deCima, MENINAS } from './heroi.js';
+import { heroi, deCima, MENINAS } from './heroi.js?v=02a47350ad';
 export { deCima, MENINAS };
 export const LARG = 80, ALT = 96;
 export const PELES = ['#f6c9a0', '#c98a5c', '#8a5334'];

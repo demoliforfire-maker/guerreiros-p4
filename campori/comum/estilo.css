@@ -29,21 +29,16 @@ button:active:not(:disabled), .botao:active { transform: translateY(3px); box-sh
 #folha .tuto-seta { min-width: 52px; min-height: 44px; padding: 4px 12px } .tuto-seta:disabled { opacity: .35; cursor: default }
 .tuto-texto { font-size: 18px; font-weight: 700; line-height: 1.3; text-wrap: pretty }
 #folha .tuto-pula { justify-self: center; min-height: 44px; padding: 4px 12px; background: none; border: 0; box-shadow: none; text-decoration: underline }
+#folha .de-novo { min-height: 44px; padding: 6px 12px }
+body[data-fase="fim"] #folha .principal { position: sticky; bottom: 8px; z-index: 1 } /* resultado comprido: o botão de seguir fica sempre à vista */
 .grande { font-size: 72px; font-weight: 900; line-height: 1; color: var(--verm); font-variant-numeric: tabular-nums }
 dl { display: grid; gap: 4px } dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px dotted #d9b97a } dd { font-weight: 800 }
 .dica { background: #f4e2bd; border-radius: 6px; padding: 10px 12px; text-align: left }
 .estado:empty { display: none }
-#pergunta { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 560px); max-height: 70dvh; overflow-y: auto; padding: 14px 14px 18px; display: grid; gap: 10px; z-index: 4 }
-.opcoes { display: grid; gap: 9px } .opcao { text-align: left; font-weight: 600 }
-.pc .opcao { position: relative; padding-right: 48px } .pc .opcao::before { content: attr(data-n); position: absolute; right: 12px; top: 50%; translate: 0 -50%; min-width: 24px; text-align: center; border: 2px solid currentColor; border-radius: 5px; font-size: 15px; font-weight: 800; opacity: .55 }
 .pc button:hover:not(:disabled), .pc .botao:hover { filter: brightness(1.06) saturate(1.1) }
-.opcao:disabled { cursor: default; opacity: 1; color: var(--tinta) }
-.opcao.certa { background: #b9eca0 } .opcao.certa::after { content: " ✓"; font-weight: 900 }
-.opcao.errada { background: #ffc0b5 } .opcao.errada::after { content: " ✗"; font-weight: 900 }
 .msg { font-weight: 700 } .msg:empty { display: none }
 #girar { display: none; position: fixed; inset: 0; z-index: 20; place-items: center; background: var(--tinta); color: var(--papel); font-size: 24px; font-weight: 800; text-align: center; padding: 24px }
 @media (orientation: portrait) and (max-width: 700px) { body[data-fase="jogo"] #girar { display: grid } }
-@media (max-height: 500px) and (orientation: landscape) { #folha { padding-top: 12px } #folha > .painel { width: min(calc(100% - 130px), 620px) } h1 { font-size: 25px } body[data-fase="inicio"] #folha { left: 0; right: 0; width: auto; padding: 8px 0 } body[data-fase="inicio"] #folha > .painel { width: min(calc(100% - 250px), 640px); padding: 10px 12px 14px; max-height: none } .tuto { grid-template-columns: 1.15fr 1fr; align-items: center } .tuto-lado { gap: 8px } .tuto-lado h1 { font-size: 20px } .tuto-texto { font-size: 16px } .tuto-lado .estado { font-size: 14px; line-height: 1.2 } #pergunta { max-height: calc(100dvh - 20px) } #pergunta .opcoes { grid-template-columns: 1fr 1fr } }
+@media (max-height: 500px) and (orientation: landscape) { #folha { padding-top: 12px } #folha > .painel { width: min(calc(100% - 130px), 620px) } h1 { font-size: 25px } body[data-fase="inicio"] #folha { left: 0; right: 0; width: auto; padding: 8px 0 } body[data-fase="inicio"] #folha > .painel { width: min(calc(100% - 250px), 640px); padding: 10px 12px 14px; max-height: none } .tuto { grid-template-columns: 1.15fr 1fr; align-items: center } .tuto-lado { gap: 8px } .tuto-lado h1 { font-size: 20px } .tuto-texto { font-size: 16px } .tuto-lado .estado { font-size: 14px; line-height: 1.2 } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
-
 h1:focus-visible, h2:focus-visible { outline: none } /* títulos recebem foco só para o leitor de tela */

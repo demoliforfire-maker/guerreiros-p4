@@ -1,5 +1,5 @@
 // Arte do cenário novo do Tiro ao Alvo (tudo desenhado em código).
-import { mistura } from '../../comum/pixel.js';
+import { mistura } from '../../comum/pixel.js?v=02a47350ad';
 
 let semente = 11;
 export const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;

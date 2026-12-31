@@ -1,22 +1,13 @@
 // P2 Escalada em Equipe: 7 escaladores, um por vez. A cada movimento só um apoio é firme.
-import { jogo, meuVisual, calmo } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
-import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
-import { pinta, cenario, acabamento, peca, ret, bola, vara, amarra, bandeirolas, rnd, um, semear } from '../../comum/pintura.js';
-import { CLASSES } from '../../comum/classes.js';
-import { som, preparaSons } from '../../comum/som.js';
+import { jogo, meuVisual, calmo } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js?v=02a47350ad';
+import { personagem, CLUBE, PELES } from '../../comum/personagem.js?v=02a47350ad';
+import { pinta, cenario, acabamento, peca, ret, bola, vara, amarra, bandeirolas, rnd, um, semear } from '../../comum/pintura.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
+import { som, preparaSons } from '../../comum/som.js?v=02a47350ad';
 preparaSons('bate', 'torcida');
 
-// referencias/caderno-texto.txt (conteudo/provas.json, "escalada")
-const PASSOS = [
-  ['Ouça e cumpra', 'todas as instruções da equipe responsável.'],
-  ['Use o equipamento de segurança', 'fornecido e ajustado pelos responsáveis.'],
-  ['Só suba com autorização', 'espere o sinal para começar.'],
-  ['Calma e concentração', 'movimentos coordenados, um de cada vez.'],
-  ['Mãos e pés em equilíbrio', 'procure apoios seguros antes de se mover.'],
-  ['Respeite os limites', 'não pressione colegas a continuar; incentive sem distrair.'],
-];
 const TOTAL = 240, META = 5, EXTRA = 8, CUSTO = 5;
 const NOMES = ['Amigo', 'Comp.', 'Pesq.', 'Pion.', 'Exc.', 'Guia', 'Dir.'];
 const CURTOS = ['Ami.', 'Com.', 'Pes.', 'Pio.', 'Exc.', 'Guia', 'Dir.'];
@@ -78,7 +69,7 @@ const clube = (quem, pose, t = 0) => anima(`esc-${quem}-${pose}`, 8, t, u => per
 // ---- regras ----
 function comeca(j) {
   J = j; partida++; po = []; cam = null;
-  G = { fase: 'sobe', i: 0, topo: [], opcoes: [], resta: TOTAL, passos: 0, seguidos: 0, visuais: CORES.map((_, i) => visualDe(i)) };
+  G = { fase: 'sobe', i: 0, topo: [], opcoes: [], resta: TOTAL, seguidos: 0, visuais: CORES.map((_, i) => visualDe(i)) };
   placar(); prepara();
   J.avisa(teclado ? 'Clique no apoio firme: brilho dourado' : 'Toque no apoio firme: brilho dourado', 2600);
 }
@@ -121,24 +112,16 @@ function escolhe(k) {
 function chegou() { // puxa o corpo para a plataforma
   G.fase = 'topo'; G.u = 0; G.de = { ...G.c }; G.para = { x: 90 + G.topo.length * 87, y: TOPO };
 }
-async function depoisDoTopo() {
-  G.topo.push(G.i); placar(); G.fase = 'pergunta';
-  if (G.topo.length === 7) return acaba();
-  const n = G.i, p = PASSOS[n], outro = PASSOS[(n + 3) % 6], vez = partida;
-  const q = n % 2
-    ? { p: `Depois de “${PASSOS[n - 1][0]}”, o que vem agora?`, c: p[0], erradas: [outro[0]] }
-    : { p: `Passo de segurança ${n + 1}: ${p[0]}…`, c: p[1], erradas: [outro[1]] };
-  const certo = await J.pergunta(q, `Acertou, ganha +${EXTRA} segundos`);
-  if (vez !== partida) return;
-  if (certo) { G.passos++; G.resta = Math.min(TOTAL, G.resta + EXTRA); J.avisa(`+${EXTRA} segundos!`, 1200, 'bom'); placar(); }
-  G.i++; prepara();
+function depoisDoTopo() {
+  G.topo.push(G.i); if (G.topo.length === 7) { placar(); return acaba(); }
+  G.resta = Math.min(TOTAL, G.resta + EXTRA); placar(); G.i++; prepara();
 }
 function acaba() {
   G.fase = 'fim'; G.opcoes = [];
   const n = G.topo.length, bonus = n >= META ? Math.min(30, Math.round(30 * G.resta / 120)) : 0;
   J.fim(n * 10 + bonus, {
     titulo: n === 7 ? 'A equipe inteira no topo!' : n >= META ? 'Meta da equipe alcançada!' : 'Faltou pouco: a meta é 5 no topo',
-    linhas: [['Escaladores no topo', `${n} de 7 (meta ${META})`], ['Tempo usado', relogio(TOTAL - G.resta)], ['Bônus de tempo', `+${bonus}`], ['Passos de segurança', `${G.passos} de ${Math.min(6, n)}`]],
+    linhas: [['Escaladores no topo', `${n} de 7 (meta ${META})`], ['Tempo usado', relogio(TOTAL - G.resta)], ['Bônus de tempo', `+${bonus}`]],
     dica: 'Aqueça por 5 minutos antes de qualquer subida. Beba água e descanse: faz parte do treino.',
   });
 }
@@ -150,7 +133,7 @@ function passo(dtReal) {
   const dt = dtReal * rapido; tempo += dtReal;
   for (const p of po) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; p.vida -= dt; }
   po = po.filter(p => p.vida > 0);
-  if (!J?.jogando || G.fase === 'pergunta' || G.fase === 'fim') return;
+  if (!J?.jogando || G.fase === 'fim') return;
   const antes = Math.ceil(G.resta);
   G.resta = Math.max(0, G.resta - dt); if (Math.ceil(G.resta) !== antes) placar();
   if (!G.resta) return acaba();
@@ -170,7 +153,7 @@ function passo(dtReal) {
   } else {
     const e = suave(Math.min(1, u * 3));
     c.x = mistura(G.de.x, G.para.x, e); c.y = mistura(G.de.y, G.para.y, e); c.giro = 0;
-    if (u * 3 >= 1 && !G.festa) { G.festa = 1; som.certo(); if (G.topo.length === 6) som.torcida(); poeira(c.x, TOPO, 14); J.avisa(G.topo.length === 6 ? 'Todos no topo!' : `${G.topo.length + 1} no topo!`, 1400, 'bom'); }
+    if (u * 3 >= 1 && !G.festa) { G.festa = 1; som.certo(); if (G.topo.length === 6) som.torcida(); poeira(c.x, TOPO, 14); J.avisa(G.topo.length === 6 ? 'Todos no topo!' : `${G.topo.length + 1} no topo! +${EXTRA} segundos`, 1400, 'bom'); }
     if (u === 1) depoisDoTopo();
   }
 }
@@ -211,7 +194,7 @@ function corda(g, x, ate, frouxa) {
   for (const [cor, l] of [['#5a3420', 9], ['#f0d8a0', 5]]) { g.strokeStyle = cor; g.lineWidth = l; g.beginPath(); g.moveTo(x, TOPO + 12); g.quadraticCurveTo(mistura(x, ate.x, .5) + frouxa, (TOPO + ate.y) / 2, ate.x, ate.y); g.stroke(); }
 }
 function plateia(g, v) {
-  const viva = G.fase === 'topo' || G.fase === 'fim' || G.fase === 'pergunta', t = calmo ? 0 : tempo;
+  const viva = G.fase === 'topo' || G.fase === 'fim', t = calmo ? 0 : tempo;
   const pula = k => calmo ? 0 : Math.abs(Math.sin(t * (viva ? 6 : 2) + k * 1.7)) * (viva ? 12 : 3);
   const base = v.y + v.h - (46 + margem) / v.k; // acima da faixa dos nomes
   const esperam = CORES.map((_, i) => i).filter(i => G.fase === 'capa' ? i > 0 : i > G.i);

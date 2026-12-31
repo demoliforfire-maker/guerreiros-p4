@@ -1,11 +1,11 @@
-// Primeiros socorros (prova 6): os 6 passos do caderno, na ordem, numa cena que muda a cada escolha.
-import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
-import { personagem, CLUBE } from '../../comum/personagem.js';
-import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, bola, linha } from '../../comum/pintura.js';
-import { sorteia } from '../../comum/perguntas.js';
-import { som, preparaSons } from '../../comum/som.js';
+// Primeiros socorros (prova 6): os 6 passos do caderno, na ordem, cada um com a sua ação na cena.
+import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js?v=02a47350ad';
+import { personagem, CLUBE } from '../../comum/personagem.js?v=02a47350ad';
+import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, bola, linha } from '../../comum/pintura.js?v=02a47350ad';
+import { sorteia } from '../../comum/sorteia.js?v=02a47350ad';
+import { som, preparaSons } from '../../comum/som.js?v=02a47350ad';
 preparaSons('bate');
 
 const PASSOS = ['Manter a calma', 'Ambiente seguro', 'Pedir ajuda: 192', 'Responde e respira?', 'Sangramento', 'Não mexer'];
@@ -15,14 +15,7 @@ const CASOS = [
   { id: 'joelho', fala: 'Ai, cortei o joelho!', onde: 'cortou o joelho', ferida: [50, 82], mexer: ['Ficar dobrando o joelho machucado', 'Sem necessidade, não mexa: espere quem sabe cuidar.'] },
   { id: 'tontura', fala: 'Que tontura...', onde: 'ficou tonto no sol', ferida: [38, 46], mexer: ['Puxar o colega para ficar em pé', 'Sem necessidade, não mexa: levantar pode fazer cair.'] },
 ];
-const ESCOLHAS = c => [
-  { p: 'Seu colega se machucou. O que você faz primeiro?', certo: 'Respirar e manter a calma', erradas: [['Gritar sem parar', 'Gritaria assusta ainda mais. Primeiro, mantenha a calma.'], ['Sair correndo sem pensar', 'Correndo sem pensar você não ajuda. Primeiro, calma.']] },
-  { p: 'Calma! E agora, antes de chegar mais perto?', certo: 'Ver se o lugar está seguro', erradas: [['Correr até o colega sem olhar', 'Você também pode se machucar. Olhe em volta antes.'], ['Chamar a turma toda para perto', 'Muita gente em volta atrapalha. Primeiro veja se o lugar é seguro.']] },
-  { p: 'O lugar está seguro. Qual é o próximo passo?', certo: 'Pedir ajuda e ligar para o SAMU', erradas: [['Resolver tudo sozinho', 'Você não precisa fazer tudo sozinho: peça ajuda cedo.'], ['Tirar foto e postar', 'Foto não ajuda. Chame um adulto e o serviço de emergência.']] },
-  { p: 'A ajuda já foi chamada. O que observar?', certo: 'Se responde e respira', erradas: [['Dar água para beber', 'Antes de tudo, veja se responde e respira.'], ['Sacudir com força', 'Sacudir pode machucar. Chame e observe, sem se colocar em risco.']] },
-  { p: 'Responde e respira. O que procurar agora?', certo: 'Procurar sangramento importante', erradas: [['Deixar para olhar mais tarde', 'Sangramento importante precisa ser visto logo.'], ['Amarrar qualquer coisa bem apertada', 'Nada de improviso. Primeiro veja se há sangramento importante.']] },
-  { p: 'E enquanto a ajuda não chega?', certo: 'Ficar ao lado, sem mexer no colega', erradas: [[c.mexer[0], c.mexer[1]], ['Carregar nas costas até a barraca', 'Transporte só como o instrutor ensinar. Nunca improvise.']] },
-];
+const RESPIRA = 10; // segundos das duas respirações
 const PERIGOS = { galho: 'Tirar o galho', fogueira: 'Apagar a fogueira', lampiao: 'Tirar o lampião caído' };
 const ROSTOS = [{ corte: 'curto', pele: '#8a5334', cabelo: '#1c1216' }, { corte: 'cachos', pele: '#a66c46', cabelo: '#2a1c24' }, { corte: 'topete', pele: '#f6c9a0', cabelo: '#8a5a2a' }, { corte: 'franja', pele: '#b87a4c', cabelo: '#2a1c22' }];
 
@@ -40,6 +33,7 @@ document.body.append(painel, el('style', {}, `
 #acoes .visor { font: 900 30px/1.2 ui-monospace, monospace; background: #2b1a2e; color: #c8ffd0; border-radius: 6px; min-height: 40px; letter-spacing: 8px }
 #acoes .teclado { display: grid; grid-template-columns: repeat(3, minmax(64px, 96px)); gap: 7px; justify-content: center }
 #acoes .teclado button { min-height: 46px; padding: 2px; font-size: 22px }
+#acoes .agora { outline: 5px solid #fff; transform: scale(1.04) }
 #acoes .segura { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: linear-gradient(90deg, #b9eca0 var(--p, 0%), #ffc83d var(--p, 0%)) }
 /* o resultado deixa livre a faixa onde está a homenagem */
 @media (orientation: portrait) { body[data-fase="fim"] #folha { bottom: 120px } }
@@ -94,48 +88,45 @@ const passoPlaca = (i, w, h, est) => sprite(`pp:${i}:${w}:${h}:${est}`, () => pi
 function comeca(j) {
   J = j;
   const caso = sorteia(CASOS)[0], vit = sorteia(ROSTOS)[0];
-  S = { caso, vit: { ...vit, classe: '#2f9950' }, escolhas: ESCOLHAS(caso), n: 0, tentativas: 0, erros: 0, pontos: 0, t: 0, chega: 0, faz: null, f: 0,
+  S = { caso, vit: { ...vit, classe: '#2f9950' }, n: 0, erradas: 0, erros: 0, pontos: 0, t: 0, chega: 0, faz: null, f: 0,
     perigos: sorteia(Object.keys(PERIGOS)).slice(0, 2).map((id, i) => ({ id, lado: i, fora: 0 })), feito: new Set(), balao: caso.fala, tremer: 0 };
   J.placar({ Passo: '1/6', Pontos: 0 });
-  cartoes();
+  passoNovo();
 }
 function mostra(...x) { painel.replaceChildren(...x.filter(Boolean)); painel.hidden = false; painel.scrollTop = 0; }
-function cartoes() {
-  const e = S.escolhas[S.n]; S.faz = null; S.tentativas = 0;
-  const ops = sorteia([[e.certo], ...e.erradas]);
-  mostra(el('p', { class: 'pede' }, e.p), el('div', { class: 'linha' }, ops.map(([t, porque], i) => el('button', {
-    class: S.n === 5 && porque === S.caso.mexer[1] ? 'tenta' : 'cartao', 'data-certo': porque ? null : 'sim', onclick: ev => escolhe(ev.currentTarget, porque),
-  }, t))));
-}
-function escolhe(botao, porque) {
-  if (!J.jogando || S.faz || S.fim) return;
-  if (porque) {
-    S.tentativas++; S.erros++; S.tremer = .6; som.errado(); botao.disabled = true; botao.classList.remove('tenta'); botao.classList.add('errada');
-    return J.avisa(porque, 3200, 'ruim');
-  }
-  const p = [15, 7, 3][S.tentativas] ?? 3; S.pontos += p; J.placar({ Pontos: S.pontos }); som.certo(); J.avisa(`Isso! +${p}`, 1100, 'bom');
-  ACAO[S.n]();
-}
+function passoNovo() { S.erradas = 0; ACAO[S.n](); }
+function erro(porque) { S.erradas++; S.erros++; S.tremer = .6; som.errado(); J.avisa(porque, 2600, 'ruim'); }
 function proximo() {
-  S.faz = null; S.n++; S.feito.add(S.n); som.bate();
-  if (S.n < 6) { J.placar({ Passo: `${S.n + 1}/6` }); return cartoes(); }
+  const p = [15, 10, 6, 3][Math.min(3, S.erradas)]; S.pontos += p; J.placar({ Pontos: S.pontos }); J.avisa(`${PASSOS[S.n]} ✓ +${p}`, 1300, 'bom');
+  S.faz = null; S.n++; S.feito.add(S.n); som.certo();
+  if (S.n < 6) { J.placar({ Passo: `${S.n + 1}/6` }); return passoNovo(); }
   S.fim = 0; painel.hidden = true;
+}
+// botão de manter apertado (dedo, mouse ou Espaço)
+function botaoSegura(texto) {
+  const b = el('button', { class: 'principal segura', id: 'segura' }, texto), liga = v => e => { if (S.faz?.botao === b) S.faz.apertado = v; if (v && e.pointerId !== undefined) { try { b.setPointerCapture(e.pointerId); } catch {} } };
+  b.onpointerdown = liga(true); b.onpointerup = b.onpointercancel = b.onblur = liga(false);
+  b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) liga(true)(e); } }; b.onkeyup = liga(false);
+  b.oncontextmenu = e => e.preventDefault();
+  S.faz.botao = b; S.faz.apertado = false; return b;
 }
 const espera = (ms, fn) => { const s = S; setTimeout(() => { if (S === s && J.jogando) fn(); }, calmo ? ms / 3 : ms); };
 
 // o que cada passo certo pede para fazer na cena
 const ACAO = [
-  () => { S.faz = { tipo: 'respira', t: 0 }; S.balao = null; mostra(el('p', { class: 'pede' }, 'Respire junto: puxe o ar quando o círculo cresce e solte quando ele encolhe.')); },
+  () => { S.faz = { tipo: 'respira', t: 0, junto: 0 }; const b = botaoSegura('Segure para puxar o ar'); mostra(el('p', { class: 'pede' }, 'Calma! Segure quando o círculo cresce e solte quando ele encolhe.'), b); b.focus({ preventScroll: true }); },
   () => {
-    S.faz = { tipo: 'perigos' };
-    mostra(el('p', { class: 'pede' }, 'Toque nos 2 perigos da cena para deixar o lugar seguro.'), el('div', { class: 'linha' }, S.perigos.map((q, i) => el('button', { 'data-perigo': q.id, onclick: () => tira(i) }, PERIGOS[q.id]))));
+    S.faz = { tipo: 'perigos' }; S.balao = null;
+    mostra(el('p', { class: 'pede' }, 'Tire os 2 perigos que estão na cena.'), el('div', { class: 'linha' }, sorteia(Object.keys(PERIGOS)).map(id => el('button', { 'data-perigo': id, onclick: e => {
+      const i = S.perigos.findIndex(q => q.id === id); if (i >= 0) return tira(i); e.currentTarget.disabled = true; erro('Isso não está na cena. Olhe de novo!');
+    } }, PERIGOS[id]))));
   },
   () => {
     S.faz = { tipo: 'disca', num: '' };
     const visor = el('p', { class: 'visor', role: 'status' }, ' ');
     const disca = d => {
       if (S.faz?.tipo !== 'disca' || S.faz.num.length >= 3) return;
-      if (d !== '192'[S.faz.num.length]) { som.errado(); S.faz.num = ''; visor.textContent = ' '; return J.avisa('O SAMU é 192. Tente de novo.', 1800, 'ruim'); }
+      if (d !== '192'[S.faz.num.length]) { S.faz.num = ''; visor.textContent = ' '; return erro('O SAMU é 192. Tente de novo.'); }
       S.faz.num += d; visor.textContent = S.faz.num; som.clique();
       if (S.faz.num === '192') espera(500, () => { som.certo(); S.balao = 'SAMU chamado! Um adulto está vindo.'; mostra(el('p', { class: 'pede' }, 'Ligação feita: diga onde vocês estão e o que aconteceu.')); espera(1800, () => { S.balao = null; proximo(); }); });
     };
@@ -151,17 +142,12 @@ const ACAO = [
   },
   () => {
     const corte = S.caso.id === 'joelho';
-    S.faz = { tipo: 'segura', p: 0, apertado: false };
-    const b = el('button', { class: 'principal segura', id: 'segura' }, 'Segure para olhar com cuidado');
-    const liga = v => e => { if (S.faz?.tipo === 'segura') S.faz.apertado = v; if (v) { try { b.setPointerCapture(e.pointerId); } catch {} } };
-    b.onpointerdown = liga(true); b.onpointerup = b.onpointercancel = b.onblur = liga(false);
-    b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); S.faz.apertado = true; } }; b.onkeyup = liga(false);
-    b.oncontextmenu = e => e.preventDefault();
-    S.faz.botao = b;
+    S.faz = { tipo: 'segura', p: 0 };
+    const b = botaoSegura('Segure para olhar com cuidado');
     mostra(el('p', { class: 'pede' }, corte ? 'Há sangramento no joelho. Olhe com cuidado, sem improvisar, e avise quem chegar.' : 'Olhe o colega com cuidado, sem mexer.'), b);
     b.focus({ preventScroll: true });
   },
-  () => { S.faz = { tipo: 'espera', t: 0 }; S.balao = 'Estou aqui com você.'; mostra(el('p', { class: 'pede' }, 'Muito bem: ninguém mexe sem necessidade. A ajuda está chegando.')); },
+  () => { S.faz = { tipo: 'espera', t: 0 }; S.balao = 'Estou aqui com você.'; mostra(el('p', { class: 'pede' }, 'Não mexa no colega! A ajuda está chegando.'), el('button', { class: 'tenta', onclick: e => { e.currentTarget.disabled = true; erro(S.caso.mexer[1]); } }, S.caso.mexer[0])); },
 ];
 function tira(i) {
   const q = S.perigos[i]; if (S.faz?.tipo !== 'perigos' || q.fora) return;
@@ -178,13 +164,18 @@ function passo(dt) {
   S.t += dt; S.chega = Math.min(1, S.chega + dt / (calmo ? .2 : 1.4)); S.tremer = Math.max(0, S.tremer - dt);
   for (const q of S.perigos) if (q.fora) q.fora = Math.min(1, q.fora + dt * 1.6);
   const f = S.faz;
-  if (f?.tipo === 'respira') { f.t += dt; const dur = calmo ? 3 : 10; if (f.t >= dur) proximo(); }
+  if (f?.tipo === 'respira') { // 2 respirações: conta o tempo em que o botão acompanha o círculo
+    const dur = RESPIRA, cresce = (f.t / (dur / 2)) % 1 < .5; f.t += dt; if (f.apertado === cresce) f.junto += dt;
+    f.botao.classList.toggle('agora', cresce); f.botao.textContent = cresce ? 'SEGURE' : 'SOLTE';
+    if (f.t >= dur) { const k = f.junto / dur; if (k < .75) { S.erradas = k < .55 ? 2 : 1; S.erros++; } proximo(); }
+  }
   if (f?.tipo === 'segura') {
+    if (f.antes && !f.apertado && f.p < 1) erro('Não solte antes de encher!'); f.antes = f.apertado;
     f.p = Math.max(0, Math.min(1, f.p + (f.apertado ? dt / 2.4 : -dt / 3)));
     f.botao.style.setProperty('--p', f.p * 100 + '%');
     if (f.p >= 1) { J.avisa(S.caso.id === 'joelho' ? 'Sangramento visto. Avise quem chegar.' : 'Nenhum sangramento importante.', 1800, 'bom'); S.faz = { tipo: 'pronto' }; mostra(el('p', { class: 'pede' }, 'Pronto.')); espera(1200, proximo); }
   }
-  if (f?.tipo === 'espera') { f.t += dt; if (f.t > (calmo ? 1.2 : 3)) proximo(); }
+  if (f?.tipo === 'espera') { f.t += dt; if (f.t > 4) proximo(); }
   if (S.fim !== undefined) { S.fim += dt; if (S.fim > (calmo ? .4 : 1.6) && !S.ja) { S.ja = true; termina(); } }
 }
 
@@ -244,13 +235,13 @@ function desenha(g, v) {
     g.strokeStyle = '#7ae07a'; g.lineWidth = 14; g.beginPath(); g.arc(px, py, 12 * esc, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); g.stroke();
   }
   if (f?.tipo === 'respira') {
-    const dur = calmo ? 3 : 10, ciclo = (f.t / (dur / 2)) % 1, puxa = ciclo < .5, a = puxa ? ciclo * 2 : 2 - ciclo * 2, suave = a * a * (3 - 2 * a);
+    const dur = RESPIRA, ciclo = (f.t / (dur / 2)) % 1, puxa = ciclo < .5, a = puxa ? ciclo * 2 : 2 - ciclo * 2, suave = a * a * (3 - 2 * a);
     const maior = Math.max(110, Math.min(200, T.alto * .24)), r = maior * (.5 + .5 * suave), y = T.fimTrilha + maior + 16;
     g.fillStyle = 'rgba(120,200,255,.35)'; g.beginPath(); g.arc(cx, y, r, 0, 7); g.fill(); g.lineWidth = 10; g.strokeStyle = '#dff3ff'; g.stroke();
     const p = texto(puxa ? 'Puxe o ar...' : 'Solte o ar...', 52, { fundo: '#2c4a6c' }); g.drawImage(p, cx - p.width / 2, y - 40);
     const n = texto(`${Math.min(2, 1 + (f.t / (dur / 2) | 0))} de 2`, 36); g.drawImage(n, cx - n.width / 2, y + 50);
   }
-  if (S.balao && k >= 1) { // entre as duas cabeças da plateia, quebrando a linha em vez de encolher
+  if (S.balao && k >= 1 && S.faz?.tipo !== 'respira') { // entre as duas cabeças da plateia, quebrando a linha em vez de encolher
     const ini = Math.max(v.x + 8, cx - longe + 15 * esc), fim = cx + longe - 15 * esc, p = fala(S.balao, Math.floor(fim - ini)), w = Math.min(p.width, fim - ini), hb = p.height * w / p.width;
     g.drawImage(p, Math.max(ini, Math.min(fim - w, vx - w / 2)), Math.max(T.fimTrilha, chao - 78 * esc - hb), w, hb); // nunca por baixo da trilha
   }
@@ -277,8 +268,7 @@ const V = palco.v;
 addEventListener('keydown', e => {
   if (!J?.jogando || !S || e.ctrlKey || e.metaKey || e.altKey) return;
   if (S.faz?.tipo === 'disca') { if (/^\d$/.test(e.key)) S.faz.disca(e.key); return; }
-  if (S.faz?.tipo === 'perigos') { if (e.key === '1' || e.key === '2') tira(+e.key - 1); return; }
-  const b = !S.faz && painel.querySelectorAll('.linha button')[+e.key - 1];
+  const b = painel.querySelectorAll('.linha button')[+e.key - 1];
   if (b && !b.disabled) b.click();
 });
 
@@ -291,6 +281,6 @@ jogo({
 new MutationObserver(() => { if (document.body.dataset.fase !== 'jogo') painel.hidden = true; }).observe(document.body, { attributes: true, attributeFilter: ['data-fase'] });
 // para os testes
 window.__socorros = {
-  get n() { return S?.n ?? 0; }, get tipo() { return S?.faz?.tipo || (S?.fim !== undefined ? 'fim' : 'cartoes'); }, get caso() { return S?.caso.id; },
-  perigos: () => S.perigos.map((q, i) => { const r = lugarPerigo(i, DESENHOS[q.id](0)); return { fora: !!q.fora, x: (r.x + r.w / 2 - V.x) * V.k, y: (r.y + r.h / 2 - V.y) * V.k }; }),
+  get n() { return S?.n ?? 0; }, get tipo() { return S?.faz?.tipo || (S?.fim !== undefined ? 'fim' : ''); }, get caso() { return S?.caso.id; }, get apertado() { return !!S?.faz?.apertado; },
+  perigos: () => S.perigos.map((q, i) => { const r = lugarPerigo(i, DESENHOS[q.id](0)); return { id: q.id, fora: !!q.fora, x: (r.x + r.w / 2 - V.x) * V.k, y: (r.y + r.h / 2 - V.y) * V.k }; }),
 };

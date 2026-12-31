@@ -1,15 +1,15 @@
 // Mapa das 6 missões: trilha com as provas, entrada (login), personagem, ranking e painel do líder.
-import { api, entra, sai, atualiza, sessao, jogador, recorde, salva, salvaVisual, visual, guarda } from './comum/conta.js';
-import { el, $, meuVisual, calmo, botaoSom } from './comum/moldura.js';
-import { liga } from './comum/som.js';
-import { tocaMusica } from './comum/musica.js';
-import { personagem, cabecinha, CLUBE, CORTES, CORES, ROSTO, CORPO } from './comum/personagem.js';
-import { CLASSES } from './comum/classes.js';
-import * as P from './comum/pintura.js';
-import { semBarra, telaCheia } from './comum/tela.js';
+import { api, entra, sai, atualiza, sessao, jogador, recorde, salva, salvaVisual, visual, guarda, JOGOS_RODADA, jaJogou, faltam, comecou, reiniciar, resultados, umaVez } from './comum/conta.js?v=02a47350ad';
+import { el, $, meuVisual, calmo, botaoSom } from './comum/moldura.js?v=02a47350ad';
+import { som, liga } from './comum/som.js?v=02a47350ad';
+import { tocaMusica } from './comum/musica.js?v=02a47350ad';
+import { personagem, cabecinha, CLUBE, CORTES, CORES, ROSTO, CORPO } from './comum/personagem.js?v=02a47350ad';
+import { CLASSES } from './comum/classes.js?v=02a47350ad';
+import * as P from './comum/pintura.js?v=02a47350ad';
+import { semBarra, telaCheia } from './comum/tela.js?v=02a47350ad';
 
 const PROVAS = [
-  { nome: 'Memória', sub: 'Tiro ao Alvo', h: 'Memória', jogos: [['tiro', 'Tiro ao Alvo da Memória', 75]] },
+  { nome: 'Tiro', sub: 'ao Alvo', h: 'Tiro ao Alvo', jogos: [['tiro', 'Tiro ao Alvo', 75]] },
   { nome: 'Escalada', sub: 'Equipe', h: 'Escalada em Equipe', jogos: [['escalada', 'Escalada em Equipe']] },
   { nome: 'Labirinto', sub: 'e Estilingue', h: 'Labirinto e Estilingue', jogos: [['labirinto', 'Labirinto das Classes'], ['estilingue', 'Estilingue Gigante']] },
   { nome: 'Uniforme', sub: 'e Bandeiras', h: 'Uniforme e Bandeiras', jogos: [['uniforme', 'Uniforme', 100, '../?campori=1'], ['bandeiras', 'Bandeiras', 100, '../bandeiras/?campori=1']] },
@@ -19,7 +19,7 @@ const PROVAS = [
 const JOGOS = PROVAS.flatMap(p => p.jogos), DEITADOS = ['labirinto', 'estilingue', 'cross'];
 
 // ---------- pontos ----------
-// vale a melhor partida de cada jogo; cada prova vale 100 (média dos jogos dela), a mesma conta do ranking no banco
+// com conta, cada jogo vale uma vez por rodada; cada prova vale 100 (média dos jogos dela), a mesma conta do ranking no banco
 const estrelas = (pontos, max = 100) => [.4, .7, .9].filter(m => (pontos ?? 0) >= m * max - 1e-9).length;
 const desenhoEstrelas = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const estrelasDa = p => p.jogos.reduce((s, [id, , max]) => s + estrelas(recorde(id), max), 0);
@@ -179,26 +179,40 @@ function topo() {
 function menu() {
   const j = jogador();
   $('menu').replaceChildren(...[
+    el('button', { id: 'vamos', class: 'principal', onclick: vamosJogar }, ...(k => k > 0 && k < JOGOS.length ? ['▶ CONTINUAR', el('small', {}, `jogo ${k + 1} de ${JOGOS.length}`)] : ['▶ VAMOS JOGAR'])(ondeParou())),
     el('button', { id: 'm-eu', onclick: () => telaPersonagem() }, 'Meu personagem'),
     el('button', { id: 'm-ranking', onclick: telaRanking }, 'Ranking'),
-    j?.tipo === 'lideranca' && el('button', { id: 'm-painel', onclick: telaPainel }, 'Painel do líder'),
+    umaVez() && !faltam() && el('button', { id: 'm-reiniciar', class: 'principal', onclick: telaReiniciar }, 'Reiniciar'),
     el('button', { id: 'm-sair', onclick: async () => { if (j) { await sai(); guarda.grava('visual', null); } guarda.grava('convidado', null); redesenha(); inicio(); } }, j ? 'Sair' : 'Entrar'),
     semBarra && el('button', { id: 'm-instalar', onclick: telaInstalar }, 'Tela cheia'),
   ].filter(Boolean));
 }
+// fez todos os jogos: pode abrir uma rodada nova (a antiga fica gravada para o líder)
+function telaReiniciar() {
+  const n = jogador().rodada || 1, msg = el('p', { class: 'erro', role: 'alert' });
+  const sim = el('button', { id: 'reinicia', onclick: async () => {
+    sim.disabled = true; const r = await reiniciar(); sim.disabled = false;
+    if (!r.ok) { msg.textContent = r.erro || 'Não deu certo. Tente de novo.'; return; }
+    tela.close(); redesenha();
+  } }, `Reiniciar e começar a ${n + 1}ª rodada`);
+  abre('reiniciar', el('p', { class: 'rotulo' }, `${n}ª rodada completa`), el('h2', {}, `Você fez ${total()} de 600 pontos!`),
+    el('p', {}, 'Se reiniciar, seus pontos no ranking voltam a zero e você joga tudo de novo. A rodada antiga e quantas vezes você reiniciou ficam gravadas.'), msg,
+    el('button', { id: 'fica', class: 'principal', onclick: () => tela.close() }, 'Ficar com estes pontos'), sim);
+  tela.querySelector('#fica').focus();
+}
 function redesenha() { rotulos(); topo(); menu(); quadroEu = ''; }
 
-function vai(i) {
+function vai(i, fim = () => telaProva(i)) {
   if (andando) return;
   const de = onde; onde = i; guarda.grava('parada', i); rotulos();
-  if (de === i || calmo) { poeEu(lugar(i)); quadroEu = ''; return telaProva(i); }
+  if (de === i || calmo) { poeEu(lugar(i)); quadroEu = ''; return fim(); }
   const cs = curvas(plano), passo = i > de ? 1 : -1, pontos = [posicao];
   for (let k = de; k !== i; k += passo) {
     const c = cs[passo > 0 ? k : k - 1];
     for (let n = 1; n <= 20; n++) pontos.push(bezier(c, passo > 0 ? n / 20 : 1 - n / 20));
   }
   pontos.push(lugar(i));
-  andando = { pontos, t0: performance.now(), dur: Math.min(2200, 500 + 350 * Math.abs(i - de)), fim: () => telaProva(i) };
+  andando = { pontos, t0: performance.now(), dur: Math.min(2200, 500 + 350 * Math.abs(i - de)), fim };
   aqui.hidden = true;
   // no celular em pé a tela acompanha
   if (plano === PLANOS.pe) paradas[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -259,18 +273,46 @@ function telaProva(i) {
     p.jogos.map(([id, nome, max = 100, link]) => {
       const r = recorde(id), n = estrelas(r, max), href = link || `jogos/${id}/`;
       return el('a', { class: 'botao jogo', href, 'data-jogo': id, onclick: e => { e.preventDefault(); abreJogo(id, nome, href); } }, el('b', {}, nome),
-        el('span', { class: 'estrelas', role: 'img', 'aria-label': `${n} de 3 estrelas` }, desenhoEstrelas(n)), el('span', {}, r === null ? 'Você ainda não jogou' : `Seu recorde: ${r} de ${max}`));
-    }), fecha());
+        el('span', { class: 'estrelas', role: 'img', 'aria-label': `${n} de 3 estrelas` }, desenhoEstrelas(n)), el('span', {}, r === null ? 'Você ainda não jogou' : umaVez() ? `${id === 'uniforme' ? 'Melhor minigame' : 'Feito'}: ${r} de ${max}` : `Seu recorde: ${r} de ${max}`));
+    }), umaVez() && el('p', { class: 'aviso' }, 'Cada jogo vale uma vez por rodada.' + (faltam() ? ` Faltam ${faltam()} de ${JOGOS_RODADA.length} para poder reiniciar.` : ' Você já fez todos: dá para reiniciar no mapa.')), fecha());
   tela.querySelector('.jogo').focus();
+}
+
+// ---------- vamos jogar: todos os jogos, um atrás do outro ----------
+// O personagem anda até a próxima parada e o jogo abre sozinho. Quem para no meio continua de onde estava.
+let jornada = false, seguinte = false, vezAtual = 0;
+const ondeParou = () => Math.min(guarda.le('jornada', 0) || 0, JOGOS.length);
+function vamosJogar() { if (aberto || andando) return; if (tela.open) tela.close(); if (ondeParou() >= JOGOS.length) guarda.grava('jornada', 0); liga(); telaCheia(); jornada = true; proximoJogo(); }
+function proximoJogo() {
+  let k = ondeParou(); while (k < JOGOS.length && jaJogou(JOGOS[k][0])) k++;
+  guarda.grava('jornada', k); redesenha();
+  if (k >= JOGOS.length) { jornada = false; return telaFinal(); }
+  vezAtual = k; const [id, nome, , link] = JOGOS[k];
+  vai(PROVAS.findIndex(p => p.jogos.includes(JOGOS[k])), () => abreJogo(id, nome, link || `jogos/${id}/`, k));
+}
+function telaFinal() {
+  som.certo(); som.torcida();
+  abre('final', el('p', { class: 'rotulo' }, 'Você jogou os 10 jogos!'), el('h2', {}, `${total()} de 600 pontos`),
+    el('ul', { class: 'provas' }, PROVAS.map((p, i) => { const n = Math.round(nota(p)); return el('li', {}, el('span', {}, `P${i + 1} ${p.h}`), el('b', {}, n), el('i', { style: `width:${Math.max(2, n)}%` })); })),
+    el('button', { id: 'final-ranking', class: 'principal', onclick: telaRanking }, '🏆 Ver o ranking'),
+    umaVez() ? el('button', { onclick: telaReiniciar }, 'Reiniciar') : el('button', { id: 'final-denovo', onclick: vamosJogar }, 'Jogar tudo de novo'), fecha());
 }
 
 // ---------- jogo por dentro da plataforma ----------
 // O jogo abre num quadro por cima do mapa: a página não troca e a tela cheia continua.
-let aberto = null;
-function abreJogo(id, nome, href) {
+let aberto = null, fechou = false; // fechou: a rodada já estava completa quando o jogo abriu
+const VERSAO = document.querySelector('meta[name=versao]')?.content || '';
+const com = (href, q) => href + (href.includes('?') ? '&' : '?') + q;
+function abreJogo(id, nome, href, vez) {
+  if (vez !== undefined) href = com(href, `fluxo=${vez + 1}-${JOGOS.length}`);
+  if (VERSAO) href = com(href, 'v=' + VERSAO);
   if (aberto) return;
+  fechou = !faltam();
   telaCheia().then(() => { if (aberto && DEITADOS.includes(id)) screen.orientation?.lock?.('landscape')?.catch(() => {}); });
   aberto = el('iframe', { id: 'jogo', src: href, title: nome, allow: 'fullscreen; autoplay' });
+  if (id === 'uniforme' || id === 'bandeiras') { // não conhecem a conta: recebem o que já foi feito nesta rodada
+    const m = resultados()[id]?.modos || {}; if (umaVez()) aberto.src = `${href}&feitos=${Object.entries(m).map(([k, v]) => `${k || (id === 'bandeiras' ? 'mastros' : '')}:${v}`).join()}`;
+  }
   liga(); tocaMusica(id, { vol: .22 });
   tela.close(); $('app').inert = true; document.body.append(aberto); aberto.focus();
   history.pushState({ jogo: id }, '');
@@ -278,15 +320,20 @@ function abreJogo(id, nome, href) {
 function fechaJogo() {
   if (!aberto) return;
   aberto.remove(); aberto = null; tocaMusica('inicio'); try { screen.orientation?.unlock?.(); } catch {}
-  $('app').inert = false; redesenha(); sincroniza(); paradas[onde].focus({ preventScroll: true });
+  $('app').inert = false; redesenha(); paradas[onde].focus({ preventScroll: true });
+  const faltava = fechou; fechou = !faltam(); if (seguinte) { seguinte = false; setTimeout(proximoJogo, 300); } else { jornada = false; if (umaVez() && fechou && !faltava) telaReiniciar(); }
+  sincroniza();
 }
 addEventListener('popstate', fechaJogo); // o "voltar" do celular fecha o jogo
 addEventListener('message', e => {
   if (e.origin !== location.origin || !aberto || e.source !== aberto.contentWindow) return;
   const m = e.data || {};
   if (m.campori === 'sair') history.back();
+  if (m.campori === 'terminou' && jornada) guarda.grava('jornada', vezAtual + 1);
+  if (m.campori === 'proximo' && jornada) { seguinte = true; history.back(); }
   // Uniforme e Bandeiras não conhecem a conta: mandam o resultado para cá
-  if (m.campori === 'resultado' && ['uniforme', 'bandeiras'].includes(m.jogo) && m.pontos >= 0 && m.pontos <= 100) salva(m.jogo, m.pontos, +m.tempo_ms || 0);
+  if (m.campori === 'resultado' && ['uniforme', 'bandeiras'].includes(m.jogo) && m.pontos >= 0 && m.pontos <= 100) salva(m.jogo, m.pontos, +m.tempo_ms || 0, m.jogo === 'uniforme' && /^[a-z]{1,12}$/.test(m.modo) ? m.modo : '');
+  if (m.campori === 'comecou' && ['uniforme', 'bandeiras'].includes(m.jogo)) comecou(m.jogo, m.jogo === 'uniforme' ? m.modo : '');
 });
 // o iPhone não deixa a página esconder a barra: só aberta pelo ícone da Tela de Início
 function telaInstalar() {
@@ -297,7 +344,7 @@ function telaInstalar() {
 if (matchMedia('(pointer: coarse)').matches) addEventListener('click', telaCheia);
 
 // ---------- entrada ----------
-const entrada = $('porta'), campos = { tipo: 'desbravador', nome: '', unidade: '', classe: '', pin: '', codigo: '' };
+const entrada = $('porta'), campos = { nome: '', unidade: '', classe: '', pin: '', codigo: '' };
 let unidades = null;
 // o código do clube vem no link do convite (…/campori/#clube=CODIGO) e fica no aparelho; sem ele, o cadastro mostra o campo
 function convite() {
@@ -305,10 +352,7 @@ function convite() {
   if (c) { let v = c; try { v = decodeURIComponent(c); } catch {} guarda.grava('convite', v.trim()); }
   return guarda.le('convite') || '';
 }
-// a liderança só se cadastra pelo link próprio (…/campori/#lider); na tela dos desbravadores ela nem aparece
-const linkLider = () => /[#&]lider\b/.test(location.hash);
 function abreEntrada(modo) {
-  campos.tipo = linkLider() ? 'lideranca' : 'desbravador';
   $('app').inert = true; entrada.hidden = false;
   if (tela.open) tela.close();
   const erro = el('p', { class: 'erro', role: 'alert' }), aviso = el('p', { class: 'aviso', role: 'status' }, unidades ? '' : 'Procurando as unidades…');
@@ -318,21 +362,20 @@ function abreEntrada(modo) {
   }, onkeydown: e => { if (e.key === 'Enter') envia(); } }));
   const lista = (rotulo, chave, ops) => el('label', { class: 'campo' }, rotulo, el('select', { id: 'c-' + chave, onchange: e => { campos[chave] = e.target.value; } },
     el('option', { value: '' }, 'Escolha…'), ops.map(([v, t]) => el('option', { value: v, selected: campos[chave] === v }, t))));
-  const novo = modo === 'cadastrar', lider = campos.tipo === 'lideranca', doLink = novo && !lider ? convite() : '';
-  const cabe = u => u !== 'Direção' || !novo || lider; // desbravador não se cadastra na Direção
+  const novo = modo === 'cadastrar', doLink = novo ? convite() : '';
+  const cabe = u => u !== 'Direção' || !novo; // desbravador não se cadastra na Direção
   if (!cabe(campos.unidade)) campos.unidade = '';
   const selUnidade = lista('Sua unidade', 'unidade', (unidades || []).filter(cabe).map(u => [u, u]));
   const manda = el('button', { id: 'enviar', class: 'principal', onclick: () => envia() }, novo ? 'Criar minha conta' : 'Entrar');
   entrada.replaceChildren(el('div', { class: 'ficha painel' },
     el('div', { class: 'centro' }, el('p', { class: 'rotulo' }, 'Guerreiros de Davi'), el('h1', {}, 'Jogos do Campori')),
     el('div', { class: 'abas' }, [['entrar', 'Entrar'], ['cadastrar', 'Criar conta']].map(([m, t]) => el('button', { id: 'aba-' + m, 'aria-pressed': String(m === modo), onclick: () => abreEntrada(m) }, t))),
-    novo && lider && el('p', { class: 'aviso', id: 'so-lider' }, 'Cadastro da LIDERANÇA. Precisa do código da liderança.'),
     aviso,
     campo(novo ? 'Seu primeiro nome' : 'Seu nome (como você cadastrou)', 'nome', { type: 'text', autocomplete: novo ? 'given-name' : 'name', autocapitalize: 'words', maxlength: 40 }),
-    novo && !lider && lista('Sua classe', 'classe', CLASSES.map(c => [c.id, c.nome])),
+    novo && lista('Sua classe', 'classe', CLASSES.map(c => [c.id, c.nome])),
     selUnidade,
     campo(novo ? 'Crie um PIN de 4 números' : 'PIN (4 números)', 'pin', { type: 'password', inputmode: 'numeric', autocomplete: novo ? 'new-password' : 'current-password', maxlength: 4 }),
-    novo && !doLink && campo(lider ? 'Código da liderança' : 'Código do clube (peça ao seu líder)', 'codigo', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }),
+    novo && !doLink && campo('Código do clube (peça ao seu líder)', 'codigo', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }),
     erro, manda,
     el('button', { id: 'sem-conta', onclick: telaClasse }, 'Jogar sem conta (não conta no ranking)')));
 
@@ -345,12 +388,12 @@ function abreEntrada(modo) {
 
   async function envia() {
     if (manda.disabled) return;
-    const c = campos, falta = !c.nome.trim() ? 'Escreva seu nome.' : novo && c.tipo === 'desbravador' && !c.classe ? 'Escolha a sua classe.'
+    const c = campos, falta = !c.nome.trim() ? 'Escreva seu nome.' : novo && !c.classe ? 'Escolha a sua classe.'
       : !c.unidade ? 'Escolha a sua unidade.' : !/^\d{4}$/.test(c.pin) ? 'O PIN tem 4 números.' : novo && !doLink && !c.codigo.trim() ? 'Escreva o código que o líder passou.' : '';
     erro.textContent = falta; if (falta) return erro.scrollIntoView({ block: 'nearest' });
     manda.disabled = true; manda.textContent = 'Aguarde…';
     const r = await entra(modo, novo
-      ? { p_nome: c.nome, p_tipo: c.tipo, p_classe: c.tipo === 'desbravador' ? c.classe : null, p_unidade: c.unidade, p_funcao: '', p_pin: c.pin, p_codigo: doLink || c.codigo }
+      ? { p_nome: c.nome, p_tipo: 'desbravador', p_classe: c.classe, p_unidade: c.unidade, p_funcao: '', p_pin: c.pin, p_codigo: doLink || c.codigo }
       : { p_nome: c.nome, p_unidade: c.unidade, p_pin: c.pin });
     manda.disabled = false; manda.textContent = novo ? 'Criar minha conta' : 'Entrar';
     if (doLink && /^Código errado/.test(r.erro)) { // convite velho ou digitado errado: volta a pedir o código
@@ -364,7 +407,7 @@ function abreEntrada(modo) {
 }
 function telaClasse() {
   entrada.replaceChildren(el('div', { class: 'ficha painel' }, el('h2', { class: 'centro' }, 'Qual é a sua classe?'),
-    el('p', { class: 'aviso' }, 'Sem conta, seus pontos não vão para o ranking. Ao criar a conta depois, eles entram.'),
+    el('p', { class: 'aviso' }, 'Sem conta, seus pontos não aparecem no ranking.'),
     el('div', { class: 'classes' }, CLASSES.map(c => el('button', { 'data-classe': c.id, style: `border-left-color:${c.cor}`, onclick: () => {
       guarda.grava('visual', { ...guarda.le('visual', {}), classe: c.id }); guarda.grava('convidado', true); entrou();
     } }, c.nome))),
@@ -419,7 +462,7 @@ const cacheCabeca = new Map();
 const cabeca = (v, classe = '') => { const k = JSON.stringify(v); if (!cacheCabeca.has(k)) cacheCabeca.set(k, cabecinha(v || {})); const c = el('canvas', { class: 'cabecinha ' + classe, width: 56, height: 56, 'aria-hidden': true }); c.getContext('2d').drawImage(cacheCabeca.get(k), 0, 0); return c; };
 function telaRanking() {
   const lista = el('ol', { class: 'placar' }), aviso = el('p', { class: 'aviso', role: 'status' }, 'Carregando o ranking…'), linhas = new Map();
-  const bs = [['jogadores', 'Desbravadores'], ['unidades', 'Unidades'], ['lideres', 'Liderança']].map(([v, t]) => el('button', { id: 'r-' + v, onclick: () => { aba = v; if (v === 'unidades') sel.value = jogoRanking; lista.replaceChildren(); linhas.clear(); mostra(); } }, t));
+  const bs = [['jogadores', 'Desbravadores'], ['unidades', 'Unidades']].map(([v, t]) => el('button', { id: 'r-' + v, onclick: () => { aba = v; if (v === 'unidades') sel.value = jogoRanking; lista.replaceChildren(); linhas.clear(); mostra(); } }, t));
   const sel = el('select', { id: 'r-jogo', 'aria-label': 'Ver pontos de', onchange: e => { jogoRanking = e.target.value; dados = null; lista.replaceChildren(); linhas.clear(); carrega(); } },
     el('option', { value: '' }, 'Total das provas'), JOGOS.map(([id, nome]) => el('option', { value: id }, nome)));
   sel.value = jogoRanking;
@@ -441,7 +484,7 @@ function telaRanking() {
       } else if (aba !== 'unidades' && li.dataset.visual !== JSON.stringify(x.visual)) { li.dataset.visual = JSON.stringify(x.visual); li.querySelector('.caras').replaceChildren(cabeca(x.visual)); }
       li.classList.toggle('eu', !!j && (aba === 'unidades' ? x.unidade === j.unidade : !!x.chave && x.chave === j.chave));
       li.querySelector('.pos').textContent = ['🥇', '🥈', '🥉'][i] || `${i + 1}º`;
-      li.querySelector('small').textContent = aba === 'unidades' ? `média de ${x.jogadores} ${x.jogadores === 1 ? 'pessoa' : 'pessoas'}` : x.unidade;
+      li.querySelector('small').textContent = aba === 'unidades' ? `média de ${x.jogadores} ${x.jogadores === 1 ? 'pessoa' : 'pessoas'}` : x.unidade + (x.rodada > 1 ? ` · ${x.rodada}ª rodada` : '');
       li.querySelector('.barra').style.width = Math.max(2, x.pontos / maior * 100) + '%';
       contaAte(li.querySelector('.pts'), x.pontos);
       if (lista.children[i] !== li) lista.insertBefore(li, lista.children[i] || null);
@@ -458,6 +501,7 @@ function telaRanking() {
     const meu = ++pedido, r = await api('ranking', { p_jogo: jogoRanking || null });
     if (meu !== pedido || !lista.isConnected) return;
     if (r.erro) { aviso.textContent = r.rede ? 'Sem ligação com o ranking agora. Ele tenta de novo sozinho.' : r.erro; return; }
+    if (r.lideres?.length) r.jogadores = [...r.jogadores, ...r.lideres].sort((a, b) => b.pontos - a.pontos); // o jogo não separa mais liderança
     dados = r; mostra();
   }
   mostra(); carrega();
@@ -470,49 +514,32 @@ function contaAte(e, fim) { // os números sobem na tela
   requestAnimationFrame(passo);
 }
 
-// ---------- painel do líder ----------
-async function telaPainel() {
-  const corpo = el('div', {}, el('p', { class: 'aviso' }, 'Carregando…'));
-  abre('cheia', el('div', { class: 'cabeca' }, el('h2', {}, 'Painel do líder'), fecha('Voltar')), corpo);
-  const r = await api('painel', { p_token: sessao()?.token });
-  if (!corpo.isConnected) return;
-  if (!Array.isArray(r)) return corpo.replaceChildren(el('p', { class: 'erro' }, r.erro || 'Não deu para carregar.'));
-  const classe = id => CLASSES.find(c => c.id === id)?.nome || '—';
-  corpo.replaceChildren(el('p', {}, `${r.length} no clube. O número é a melhor partida de cada jogo, que é a que vale no ranking.`), el('div', { class: 'rolagem', tabindex: 0 }, el('table', {},
-    el('thead', {}, el('tr', {}, ['Nome', 'Unidade', 'Classe', ...JOGOS.map(j => j[1]), 'PIN'].map(t => el('th', { scope: 'col' }, t)))),
-    el('tbody', {}, r.map(x => el('tr', {}, el('th', { scope: 'row' }, x.nome), el('td', {}, x.unidade), el('td', {}, x.tipo === 'lideranca' ? 'Liderança' : classe(x.classe)),
-      JOGOS.map(([id]) => { const d = x.jogos?.[id]; return el('td', {}, d ? `${d.melhor} (${d.partidas}×)` : '—'); }),
-      el('td', {}, x.tipo === 'desbravador' && el('button', { class: 'pin', onclick: () => trocaPin(x) }, 'Trocar PIN'))))))));
-}
-function trocaPin(x) {
-  const msg = el('p', { class: 'aviso', role: 'status' });
-  const campo = el('input', { id: 'novo-pin', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 4, oninput: e => { e.target.value = e.target.value.replace(/\D/g, ''); }, onkeydown: e => { if (e.key === 'Enter') salvar(); } });
-  abre('pin', el('h2', {}, `Novo PIN de ${x.nome.split(' ')[0]}`), el('label', { class: 'campo' }, 'PIN de 4 números', campo), msg,
-    el('button', { id: 'salva-pin', class: 'principal', onclick: () => salvar() }, 'Salvar PIN'), el('button', { onclick: telaPainel }, 'Voltar ao painel'));
-  campo.focus();
-  async function salvar() {
-    if (!/^\d{4}$/.test(campo.value)) { msg.textContent = 'O PIN tem 4 números.'; return; }
-    const r = await api('trocar_pin', { p_token: sessao()?.token, p_jogador: x.id, p_pin: campo.value });
-    msg.textContent = r.ok ? 'PIN trocado. Avise o desbravador.' : r.erro || 'Não deu certo.';
-  }
-}
-
 // ---------- começo ----------
 // quem chega neste aparelho escolhe o personagem antes de tudo; depois entra ou treina
 // quem chega pelo convite e nunca entrou neste aparelho já cai em "Criar conta"
-const abrePorta = () => abreEntrada((convite() || linkLider()) && !guarda.le('jaEntrou') ? 'cadastrar' : 'entrar');
+const abrePorta = () => abreEntrada(convite() && !guarda.le('jaEntrou') ? 'cadastrar' : 'entrar');
 function inicio() { if (escolheu()) abrePorta(); else telaPersonagem(() => { if (!jogador()) abrePorta(); }); }
 monta(); redesenha();
 addEventListener('resize', monta);
 addEventListener('hashchange', () => { if (!entrada.hidden) abrePorta(); }); // colou outro convite na mesma aba
 // reenvia o que ficou na fila e traz os resultados do banco (também ao voltar de um jogo pelo "voltar" do navegador)
 const sincroniza = async () => { const tinha = jogador(); await atualiza(); redesenha(); if (tinha && !jogador()) abreEntrada('entrar'); };
+// Saiu versão nova e a página ficou aberta (ou o celular guardou a velha): recarrega sozinho, nunca no meio de um jogo.
+async function atualizaVersao() {
+  if (!VERSAO || document.hidden || aberto || tela.open || !entrada.hidden) return;
+  try {
+    const nova = (await (await fetch('./versao.txt?' + Date.now(), { cache: 'no-store' })).text()).trim();
+    if (!/^\w{6,20}$/.test(nova) || nova === VERSAO || sessionStorage.getItem('campori-recarregou') === nova) return;
+    sessionStorage.setItem('campori-recarregou', nova); if (!aberto && !tela.open && entrada.hidden) location.reload();
+  } catch {}
+}
+document.addEventListener('visibilitychange', atualizaVersao);
 // chamado pelo entra.js quando a abertura termina
 export function comeca() {
   document.body.append(botaoSom()); tocaMusica('inicio');
   for (const t of ['click', 'keydown']) addEventListener(t, liga); // o navegador só libera o som depois de um toque
   requestAnimationFrame(laco);
   if (!jogador() && !guarda.le('convidado')) inicio(); else if (!escolheu()) telaPersonagem();
-  sincroniza();
+  sincroniza(); atualizaVersao();
 }
 addEventListener('pageshow', e => { if (e.persisted) { if (tela.open) tela.close(); redesenha(); sincroniza(); } });

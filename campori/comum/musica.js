@@ -1,5 +1,5 @@
 // Música de fundo: uma por vez, em repetição, mais baixa que os efeitos. Quem toca é o mapa, também durante os jogos (eles abrem num quadro por cima).
-import { aoMudar, carregaSom, contexto, estaMudo } from './som.js';
+import { aoMudar, carregaSom, contexto, estaMudo } from './som.js?v=02a47350ad';
 // batidas por minuto de cada uma; todas têm 16 compassos, com 0,25 s de sobra de cada lado do arquivo (storyboard/musicas/para-o-jogo.py)
 const BPM = { inicio: 92, tiro: 94, escalada: 132, labirinto: 76, estilingue: 126, uniforme: 112, bandeiras: 116, roleta: 128, cross: 150, mochila: 132, socorros: 108 };
 const SOBRA = .25, VOLTA = id => 3840 / BPM[id];

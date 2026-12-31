@@ -1,11 +1,12 @@
-import { entre, mistura, CHAO } from '../../comum/tutorial.js';
-import { CLUBE } from '../../comum/personagem.js';
+import { entre, mistura, CHAO } from '../../comum/tutorial.js?v=02a47350ad';
+import { CLUBE } from '../../comum/personagem.js?v=02a47350ad';
 const dupla = d => { d.fundo('#6f7a38'); d.quem('sentado', 104, CHAO + 8, { quem: { ...CLUBE.franja, classe: '#2f9950' } }); d.quem('ajoelhar', 178, CHAO + 8, { espelho: true }); };
 export const tutorial = [
-  { texto: 'Um colega se machucou. Escolha o que fazer, um passo de cada vez. Acertar de primeira vale mais!', pc: 'Um colega se machucou. Clique no que fazer (ou teclas 1 a 3), um passo de cada vez. Acertar de primeira vale mais!', cena(d, u) {
-    d.noite(); d.pergunta('E agora, o que fazer?', ['Manter a calma', 'Sair correndo', 'Tirar foto'], u, .48); d.ponteiro(mistura(292, 200, entre(u, .1, .42)), mistura(180, 78, entre(u, .1, .42)), u > .44 && u < .56);
+  { texto: 'Um colega se machucou! Primeiro, calma: segure quando o círculo cresce e solte quando ele encolhe.', pc: 'Um colega se machucou! Primeiro, calma: segure o clique (ou o Espaço) quando o círculo cresce e solte quando ele encolhe.', dur: 5, cena(d, u) {
+    dupla(d); const cresce = u < .5, r = mistura(18, 44, cresce ? entre(u, 0, .5) : 1 - entre(u, .5, 1)); d.bola(230, 66, r, 'rgba(120,200,255,.55)'); d.anel(230, 66, r, '#dff3ff', 4);
+    d.botao(cresce ? 'SEGURE' : 'SOLTE', 78, 40, 124, 40, cresce); d.ponteiro(104, 46, cresce);
   } },
-  { texto: 'Depois de acertar, faça a ação na cena. Aqui: tire os perigos de perto.', cena(d, u) {
+  { texto: 'Depois, tire os perigos de perto dele.', cena(d, u) {
     dupla(d); const f = 1 - entre(u, .45, .6); if (f > 0) { d.g.globalAlpha = f; d.bola(262, CHAO + 8, 24, '#6e5e68', 6); for (const [c, r, h] of [['#d8431f', 17, 46], ['#f58a1f', 12, 34], ['#ffd23f', 7, 20]]) { d.g.fillStyle = c; d.g.beginPath(); d.g.moveTo(262 - r, CHAO + 6); d.g.quadraticCurveTo(262 - r, CHAO - h * .5, 262 + Math.sin(u * 40) * 4, CHAO - h); d.g.quadraticCurveTo(262 + r, CHAO - h * .4, 262 + r, CHAO + 6); d.g.fill(); } d.g.globalAlpha = 1; d.anel(262, CHAO - 12, 36, '#ffd34d', 3); } else d.sim(262, CHAO - 10, 1.4);
     if (u < .6) d.ponteiro(mistura(300, 264, entre(u, .05, .38)), mistura(60, CHAO - 14, entre(u, .05, .38)), u > .4);
   } },

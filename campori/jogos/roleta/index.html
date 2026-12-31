@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Roleta e Foguete</title>
-<link rel="stylesheet" href="../../comum/estilo.css">
+<link rel="stylesheet" href="../../comum/estilo.css?v=02a47350ad">
 <style>
 #rol { position: fixed; inset: 0; z-index: 3; pointer-events: none }
 #rol > * { pointer-events: auto; position: absolute }
@@ -26,10 +26,8 @@
   #rol .botoes button { position: absolute; bottom: 4px; min-width: 130px; min-height: 52px }
   #rol .bombear { left: 10px } #rol .soltar { left: 152px } #rol .lancar { right: 10px; min-width: 170px }
   #rol .girar { left: 74% }
-  body #pergunta { left: auto; right: 10px; transform: none; width: min(52vw, 620px); bottom: calc(10px + env(safe-area-inset-bottom)) }
-  body #pergunta .opcoes { grid-template-columns: 1fr }
+  
 }
-@media (orientation: landscape) and (max-height: 500px) { body #pergunta { gap: 6px; padding: 8px 10px 10px; max-height: calc(100dvh - 66px) } body #pergunta h2 { font-size: 17px } body #pergunta .opcao { min-height: 44px; padding: 4px 10px; font-size: 16px } body #pergunta .opcoes { grid-template-columns: 1fr 1fr; gap: 6px } }
 /* em tela estreita, o placar numa linha só, para o vento aparecer */
 @media (max-width: 420px) { #hud { gap: 4px } #hud .chip { padding: 8px 5px } }
 /* aviso fora dos medidores e do vento */
@@ -39,6 +37,6 @@ body[data-fase="jogo"] #aviso { top: calc(116px + env(safe-area-inset-top)) }
 </head>
 <body>
 <canvas id="palco"></canvas>
-<script type="module" src="jogo.js"></script>
+<script type="module" src="jogo.js?v=02a47350ad"></script>
 </body>
 </html>

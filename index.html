@@ -173,6 +173,7 @@ header{view-transition-name:topo}
 /* Dentro da plataforma do Campori: 🏠 no cabeçalho e só o conteúdo rola, então ele nunca cobre o jogo */
 html.campori body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 html.campori header{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(68px + env(safe-area-inset-left))}
+html.fluxo #voltar{display:none}
 html.campori main{flex:1;min-height:0;width:100%;overflow:hidden auto}
 html.campori :is(.extras,.jogador,#modo-tv){display:none}
 #casa{position:fixed;z-index:2147483647;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:22px;line-height:1;background:#fff3da;border:3px solid #2b1a2e;border-radius:8px;box-shadow:0 4px 0 #2b1a2e}
@@ -184,6 +185,7 @@ html.campori :is(.extras,.jogador,#modo-tv){display:none}
   html.campori .jogo .quadro .uni{max-height:calc(100dvh - 116px)}
 }
 /* Mini tutorial animado, em cima do "Como jogar" (6 s em laço) */
+.explica{text-align:center}.explica .curto{font-size:1.2rem;font-weight:700;margin:10px 0 14px}
 .demo{margin:10px auto;width:min(100%,300px);background:var(--card);border:2px solid var(--borda);border-radius:20px;overflow:hidden}
 .demo svg{display:block;width:100%;height:auto}
 .demo g[class^=d-],.demo rect[class^=d-],.demo text[class^=d-]{animation:6s ease-in-out infinite both}
@@ -403,7 +405,9 @@ function salvarRecorde(chave, pct) {
 
 // Jogador e ranking, guardados no aparelho. Uma tentativa por minigame; sair no meio ou recarregar fecha o minigame.
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let jog = CAMPORI ? {id:'campori', nome:'Desbravador', feitos:{}, and:null} : ler('p4-jogador', null); // {id, nome, feitos:{modo:{pct, ms}}, and:{m, pct, t0} | null}
+// &feitos=quiz:80,voto:50 : com conta na plataforma, cada minigame vale uma vez por rodada
+const FEITOS = CAMPORI && new URLSearchParams(location.search).get('feitos');
+let jog = CAMPORI ? {id:'campori', nome:'Desbravador', feitos:Object.fromEntries((FEITOS || '').split(',').filter(Boolean).map(x => x.split(':')).map(([m, p]) => [m, {pontos:+p}])), and:null} : ler('p4-jogador', null); // {id, nome, feitos:{modo:{pct, ms}}, and:{m, pct, t0} | null}
 const salvarJog = () => CAMPORI || gravar('p4-jogador', jog);
 const feito = m => jog?.feitos?.[m];
 const total = j => Object.values(j.feitos).reduce((s, f) => s + f.pct, 0);
@@ -411,10 +415,11 @@ const ranking = () => ler('p4-ranking', []).sort((a, b) => b.total - a.total || 
 function iniciar(m) { jog.and = {m, pct:0, t0:Date.now()}; salvarJog(); }
 function progresso(p) { if (!tv && jog?.and) { jog.and.pct = Math.round(p); salvarJog(); } }
 function concluir(m, pct) {
-  if (CAMPORI) { // uma mensagem por partida; a plataforma guarda os pontos, então aqui pode jogar de novo
+  if (CAMPORI) { // uma mensagem por partida; a plataforma guarda os pontos; sem conta, pode jogar de novo
     if (!jog.and) return;
     const ms = Date.now() - jog.and.t0; jog.and = null; jog.ultima = nota(m, pct, ms);
-    return avisar({campori:'resultado', jogo:'uniforme', pontos:jog.ultima, tempo_ms:ms});
+    if (FEITOS !== null) jog.feitos[m] = {pontos:jog.ultima};
+    return avisar({campori:'resultado', jogo:'uniforme', modo:m, pontos:jog.ultima, tempo_ms:ms});
   }
   if (!jog || feito(m)) return;
   jog.feitos[m] = {pct, ms:Date.now() - (jog.and?.t0 ?? Date.now())}; jog.and = null; salvarJog();
@@ -470,7 +475,7 @@ mostrarSom();
 // Navegação: #hub → #modo (explicação) → #modo-jogo. Voltar do app e do navegador seguem o mesmo caminho.
 // O visualizador do Claude (e outras janelas protegidas) bloqueia o histórico: aí a navegação segue só por `atual`.
 const H = f => { try { f(); return true; } catch { return false; } };
-let atual = ''; H(() => { atual = location.hash; });
+let atual = ''; H(() => { atual = location.hash; }); if (CAMPORI && new URLSearchParams(location.search).get('fluxo')) atual = '#memoria';
 let temHist = !CAMPORI && H(() => history.replaceState(history.state, '', atual || '#hub'));
 function ir(hash) { atual = hash; if (temHist) temHist = H(() => history.pushState({app:1}, '', hash)); trocar(rota, 'frente'); }
 function rota() {
@@ -529,7 +534,7 @@ const pecasSvg = ids => ids.map(id => svgImg(id)).join('');
 // Hub e telas de explicação
 const ehToque = matchMedia('(pointer: coarse)').matches, toque = () => ehToque; // lido uma vez: o aparelho não muda no meio do jogo
 const MODOS = {
-  memoria: {nome:'Memória do Uniforme', resumo:'Decore o uniforme e monte de novo.', jogar:() => memoria(),
+  memoria: {curto:() => `Decore o uniforme. Depois ${toque() ? 'arraste' : 'arraste com o mouse'} cada peça de volta para o lugar.`, nome:'Memória do Uniforme', resumo:'Decore o uniforme e monte de novo.', jogar:() => memoria(),
     oque:'Um desafio de memória com o uniforme do RUD.', objetivo:'Lembrar onde vai cada peça e montar o uniforme certinho.',
     passos:t => [['👀', 'Olhe o uniforme montado e decore onde está cada peça. O tempo é curto!'],
       ['🧩', t ? 'As peças somem. Toque na peça e depois no lugar dela no uniforme.' : 'As peças somem. Clique na peça e depois no lugar dela, ou arraste.'],
@@ -538,7 +543,7 @@ const MODOS = {
     oque:'10 perguntas sobre o uniforme do RUD.', objetivo:'Saber onde vai cada peça, cada emblema e cada medida.',
     passos:t => [['🖼️', 'Veja a imagem e leia a pergunta.'], ['👆', `${t ? 'Toque' : 'Clique'} na resposta certa.`],
       ['💡', 'Leia a explicação: é assim que você aprende.'], ['🏆', 'No fim, veja sua pontuação. Você só tem uma chance!']]},
-  ache: {nome:'Ache o erro', resumo:'Tem peça no lugar errado. Você acha?', jogar:() => ache(),
+  ache: {curto:() => `Duas peças estão no lugar errado. ${toque() ? 'Toque' : 'Clique'} nelas! São 5 rodadas.`, nome:'Ache o erro', resumo:'Tem peça no lugar errado. Você acha?', jogar:() => ache(),
     oque:'O uniforme está montado, mas alguém trocou peças de lugar.', objetivo:'Achar todas as peças fora do lugar.',
     passos:t => [['🔎', 'Olhe o uniforme com atenção.'], ['👆', `${t ? 'Toque' : 'Clique'} na peça que está no lugar errado.`],
       ['✅', 'Veja em verde onde ela deveria estar.'], ['🏆', 'São 5 rodadas. Erre o mínimo!']]},
@@ -547,10 +552,15 @@ const MODOS = {
     passos:t => [['📖', 'Leia a frase.'], ['👆', `${t ? 'Toque' : 'Clique'} na palavra que falta.`], ['🏆', 'São 9 frases. Você só tem uma chance!']]},
 };
 let tv = false; // Ache o erro na TV da igreja (#ache-tv): livre, fora do ranking, com recorde próprio
-const textoFeito = m => CAMPORI ? `Vale até ${NOTA[m][0]} pontos` : feito(m) ? `✓ Feito: ${feito(m).pct}%` : 'Uma chance só';
+// "Vamos jogar" da plataforma (?fluxo=5-10): sem tela inicial, um minigame depois do outro
+const FLUXO = CAMPORI && /^(\d+)-(\d+)$/.exec(new URLSearchParams(location.search).get('fluxo') || '');
+if (CAMPORI) { delete MODOS.quiz; delete MODOS.voto; NOTA.ache[0] = 100; } // lá não tem perguntas (30/12/2026)
+if (FLUXO) document.documentElement.classList.add('fluxo');
+const ultimo = m => m === Object.keys(MODOS).at(-1);
+const textoFeito = m => CAMPORI ? (feito(m) ? `✓ Feito: ${feito(m).pontos} pontos` : `Vale até ${NOTA[m][0]} pontos`) : feito(m) ? `✓ Feito: ${feito(m).pct}%` : 'Uma chance só';
 
 function hub() {
-  const fim4 = jog && Object.keys(MODOS).every(feito), pos = fim4 ? ranking().findIndex(r => r.id === jog.id) + 1 : 0;
+  const fim4 = !CAMPORI && jog && Object.keys(MODOS).every(feito), pos = fim4 ? ranking().findIndex(r => r.id === jog.id) + 1 : 0;
   tela(`<div class="capa"><img src="data:image/webp;base64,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" alt="Logo do clube Guerreiros de Davi"><div><h1>P4 Armadura</h1><p class="sub">Você sabe vestir o uniforme do RUD? Escolha um desafio!</p></div></div>
     ${jog ? `<p class="jogador">Jogador: <b id="nome-jog">${esc(jog.nome)}</b></p>` : ''}
     ${fim4 ? `<div class="final" id="final"><h2>Parabéns, ${esc(jog.nome)}!</h2><p class="pct-final"><b>${total(jog)}</b> de 400 pontos</p>
@@ -599,11 +609,17 @@ const DEMO = {
 };
 function explicar(m) {
   const d = MODOS[m];
+  if (CAMPORI) { // na plataforma a explicação é o desenho, sem texto comprido
+    tela(`<div class="cartao explica">${FLUXO ? `<p class="prog">Jogo ${FLUXO[1]} de ${FLUXO[2]}</p>` : ''}<h2>${d.nome}</h2><div class="demo">${DEMO[m]()}</div><p class="curto">${d.curto()}</p>
+      ${feito(m) ? `<p class="feito-msg" id="feito">✓ Feito: ${feito(m).pontos} pontos</p>${FLUXO ? '<button class="btn-p comecar" id="segue">Próximo ▶</button>' : ''}` : '<button class="btn-p comecar" id="comecar">Começar</button>'}</div>`);
+    if ($('#segue')) $('#segue').onclick = () => { if (ultimo(m)) avisar({campori:'terminou'}); seguir(m); };
+    if ($('#comecar')) $('#comecar').onclick = () => ir(`#${m}-jogo`);
+    return;
+  }
   tela(`<div class="cartao"><h2>${d.nome}</h2><p>${d.oque}</p><p><b>Seu objetivo:</b> ${d.objetivo}</p>
     <h3>Como jogar</h3><div class="demo">${DEMO[m]()}</div><ol class="passos">${d.passos(toque()).map(([ic, t], i) => `<li><span class="n" aria-hidden="true">${i + 1}</span><span>${ic} ${t}</span></li>`).join('')}</ol>
-    ${feito(m) ? `<p class="feito-msg" id="feito">✓ Feito: ${feito(m).pct}%</p><p class="sub">Você já jogou este minigame. Sua pontuação está guardada.</p>`
+    ${feito(m) ? `<p class="feito-msg" id="feito">✓ Feito: ${CAMPORI ? `${feito(m).pontos} pontos` : `${feito(m).pct}%`}</p><p class="sub">Você já jogou este minigame. Sua pontuação está guardada.</p>`
       : '<button class="btn-p comecar" id="comecar">Começar</button>'}${m === 'ache' ? '<button class="modo-tv" id="modo-tv">📺 Modo TV (turma)</button>' : ''}</div>`);
-  if (CAMPORI) app.innerHTML = app.innerHTML.replace(/ Você só tem uma chance!/g, '');
   if (!feito(m)) $('#comecar').onclick = () => comNome(() => ir(`#${m}-jogo`));
   if (m === 'ache') $('#modo-tv').onclick = () => ir('#ache-tv');
 }
@@ -633,14 +649,16 @@ function telaQR() {
 
 // Tela de resultado comum: "Jogar de novo" reinicia sem mudar o endereço
 function botoesFim() {
-  return `<div class="acoes">${tv ? '<button class="btn-p" id="denovo">Jogar de novo</button>' : ''}<button id="inicio"${tv ? '' : ' class="btn-p"'}>Voltar ao início</button></div>`;
+  return `<div class="acoes">${tv ? '<button class="btn-p" id="denovo">Jogar de novo</button>' : ''}<button id="inicio"${tv ? '' : ' class="btn-p"'}>${FLUXO ? 'Próximo ▶' : 'Voltar ao início'}</button></div>`;
 }
+const seguir = m => ultimo(m) ? avisar({campori:'proximo'}) : ir('#' + Object.keys(MODOS)[Object.keys(MODOS).indexOf(m) + 1]);
 function ligarFim(m) {
   partida = false;
   if (tv) $('#denovo').onclick = () => trocar(MODOS[m].jogar);
-  $('#inicio').onclick = () => ir('#hub');
+  if (FLUXO && ultimo(m)) avisar({campori:'terminou'});
+  $('#inicio').onclick = () => FLUXO ? seguir(m) : ir('#hub');
 }
-function comecarPartida() { partida = true; marcarHash(); }
+function comecarPartida() { partida = true; marcarHash(); if (CAMPORI && jog.and) avisar({campori:'comecou', jogo:'uniforme', modo:jog.and.m}); }
 
 const tempo = ms => { const s = Math.round(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -666,7 +684,7 @@ function memoria() {
 }
 
 function monte(ids) {
-  const e = {colocadas:new Set(), errosPeca:{}, primeira:0, erros:0, med:0, medTot:ids.filter(i => MEDIDA[i]).length, ini:Date.now(), sel:null};
+  const e = {colocadas:new Set(), errosPeca:{}, primeira:0, erros:0, med:0, medTot:CAMPORI ? 0 : ids.filter(i => MEDIDA[i]).length, ini:Date.now(), sel:null};
   e.total = ids.length + e.medTot;
   tela(`<div class="jogo"><div class="quadro">${uniforme()}</div>
     <div class="lado"><h2>Monte o uniforme</h2><p class="sub">${toque() ? 'Toque numa peça e depois no lugar dela no uniforme.' : 'Clique numa peça e depois no lugar dela no uniforme, ou arraste.'} Aqui você monta só a blusa e o lenço, não a faixa.</p>
@@ -696,7 +714,7 @@ function monte(ids) {
       efeito('ok');
       dizer(`Certo! ${P[id].nome}.`, 'bom');
       const seguir = () => e.colocadas.size === ids.length ? resultadoMemoria(ids, e) : app.querySelector('.peca')?.focus();
-      MEDIDA[id] ? medida(id, e, seguir) : seguir();
+      MEDIDA[id] && !CAMPORI ? medida(id, e, seguir) : seguir();
     } else {
       e.erros++;
       e.errosPeca[id] = (e.errosPeca[id] || 0) + 1;
@@ -774,7 +792,7 @@ function resultadoMemoria(ids, e) {
     <div class="stats">
       <div class="stat"><b>${e.primeira}/${ids.length}</b>acertos de primeira</div>
       <div class="stat"><b>${e.erros}</b>erros</div>
-      <div class="stat"><b>${e.med}/${e.medTot}</b>medidas certas</div>
+      ${e.medTot ? `<div class="stat"><b>${e.med}/${e.medTot}</b>medidas certas</div>` : ''}
       <div class="stat"><b>${tempo(Date.now() - e.ini)}</b>tempo</div>
     </div>
     ${botoesFim()}

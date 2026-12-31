@@ -1,13 +1,13 @@
 // Desbrava Cross (P6): corrida lateral com os 5 obstáculos na ordem do caderno. Textos de "treina": conteudo/provas.json.
-import { jogo, el, meuVisual, calmo, pc } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, anima, boneco } from '../../comum/palco.js';
-import { personagem, CLUBE, PELES } from '../../comum/personagem.js';
-import { diretor } from '../../comum/diretor.js';
-import { fonte } from '../../comum/pintura.js';
-import { CLASSES } from '../../comum/classes.js';
-import { som, preparaSons } from '../../comum/som.js';
-import { camadas, pecas, placaTrecho } from './cenario.js';
+import { jogo, el, meuVisual, calmo, pc } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, anima, boneco } from '../../comum/palco.js?v=02a47350ad';
+import { personagem, CLUBE, PELES } from '../../comum/personagem.js?v=02a47350ad';
+import { diretor } from '../../comum/diretor.js?v=02a47350ad';
+import { fonte } from '../../comum/pintura.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
+import { som, preparaSons } from '../../comum/som.js?v=02a47350ad';
+import { camadas, pecas, placaTrecho } from './cenario.js?v=02a47350ad';
 preparaSons('torcida');
 
 const TRECHOS = [

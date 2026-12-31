@@ -1,12 +1,12 @@
 // Estilingue gigante (P3): lançar as esferas nos espaços, na ordem das classes.
-import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, sprite, boneco } from '../../comum/palco.js';
-import { personagem, CLUBE } from '../../comum/personagem.js';
-import { pinta, peca, ret, bola, linha, vara, amarra, placa, escreve, cenario, lampiao, folhas, acabamento, semear, mede, g as tinta } from '../../comum/pintura.js';
-import { CLASSES } from '../../comum/classes.js';
-import { sorteia } from '../../comum/perguntas.js';
-import { som, preparaSons } from '../../comum/som.js';
+import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, sprite, boneco } from '../../comum/palco.js?v=02a47350ad';
+import { personagem, CLUBE } from '../../comum/personagem.js?v=02a47350ad';
+import { pinta, peca, ret, bola, linha, vara, amarra, placa, escreve, cenario, lampiao, folhas, acabamento, semear, mede, g as tinta } from '../../comum/pintura.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
+import { sorteia } from '../../comum/sorteia.js?v=02a47350ad';
+import { som, preparaSons } from '../../comum/som.js?v=02a47350ad';
 preparaSons('arco', 'bate');
 
 const G = 1400, K = 6.8, PUXA = 230, MINIMO = 50, P0 = { x: 456, y: 510 }, REPOUSO = { x: -110, y: 122 };

@@ -1,7 +1,7 @@
 // Personagem na base escolhida pelo usuário (26/12/2026): pixel graúdo, 44 px de altura, contorno preto entre as partes,
 // rosto simples (só o olho), cabelo em pontas e o lenço no lugar do pescoço. Só DE FRENTE, DE PERFIL e DE COSTAS.
 // Desenha em 40x56 e entrega em 80x112 (cada pixel dobrado), com os pés a 4 px da base.
-import { Grade, mistura, escuro, claro } from './pixel.js';
+import { Grade, mistura, escuro, claro } from './pixel.js?v=02a47350ad';
 const LG = 40, AL = 56, CHAO = 54, PT = '#120c10';
 const lum = h => [1, 3, 5].reduce((s, i, k) => s + parseInt(h.slice(i, i + 2), 16) * [.3, .6, .1][k], 0);
 function tintas({ pele, cabelo, classe, iris }) {

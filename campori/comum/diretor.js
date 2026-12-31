@@ -1,6 +1,6 @@
 // Diretor do clube, na mesma base do heroi.js: pixel do mesmo tamanho, ~1,4x a altura da criança e bem mais largo.
 // Desenha em 64x80 e entrega em 128x160. DL x DA é o tamanho lógico que o cenário usa para medir.
-import { Grade, mistura, escuro, claro } from './pixel.js';
+import { Grade, mistura, escuro, claro } from './pixel.js?v=02a47350ad';
 export const DL = 64, DA = 80, PE_EM_PE = 70, ASSENTO = 54; // linha dos pés (em pé) e do assento (sentado)
 export const EXPRESSOES = ['tranquilo', 'desconfiado', 'susto', 'gargalhada', 'caindo', 'joinha', 'aceno', 'orgulhoso', 'risada', 'calado'];
 const PT = '#120c10', PELE = '#b97a50';

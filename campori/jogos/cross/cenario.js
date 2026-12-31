@@ -1,5 +1,5 @@
 // Camadas do Desbrava Cross, pintadas UMA vez. Cada camada repete na horizontal (paralaxe).
-import { pinta, peca, ret, poli, bola, linha, vara, amarra, pinheiro, barraca, bandeirolas, lampiao, luz, nevoa, rnd, um, semear, placa, escreve, mede, acabamento, g, W, H } from '../../comum/pintura.js';
+import { pinta, peca, ret, poli, bola, linha, vara, amarra, pinheiro, barraca, bandeirolas, lampiao, luz, nevoa, rnd, um, semear, placa, escreve, mede, acabamento, g, W, H } from '../../comum/pintura.js?v=02a47350ad';
 
 // pinta um quadro 1600x900 e guarda só a faixa de y0 a y1
 function faixa(y0, y1, fn, w = 1600) {

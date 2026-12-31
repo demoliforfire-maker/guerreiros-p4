@@ -1,9 +1,9 @@
 // Cenário HD-2D do Tiro ao Alvo, vivo: acampamento, tanque, plateia, diretor, flechas, queda e pós-processamento.
-import * as THREE from '../../vendor/three.module.js';
-import { RAIO, desenhaAlvo } from './alvo.js';
-import * as T from './texturas-tiro.js';
-import { personagem as desbravador, PELES, CLUBE } from '../../comum/personagem.js';
-import { diretor, DL, DA, PE_EM_PE, ASSENTO } from '../../comum/diretor.js';
+import * as THREE from '../../vendor/three.module.js?v=02a47350ad';
+import { RAIO, desenhaAlvo } from './alvo.js?v=02a47350ad';
+import * as T from './texturas-tiro.js?v=02a47350ad';
+import { personagem as desbravador, PELES, CLUBE } from '../../comum/personagem.js?v=02a47350ad';
+import { diretor, DL, DA, PE_EM_PE, ASSENTO } from '../../comum/diretor.js?v=02a47350ad';
 
 const V = THREE.Vector3, V2 = THREE.Vector2, { acaso, pega } = T;
 export const P = 2.3 / 48; // um pixel de sprite em unidades do cenário (igual para todos)

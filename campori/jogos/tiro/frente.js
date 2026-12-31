@@ -1,5 +1,5 @@
 // Primeiro plano desfocado: galhos, folhagem, corda e caixote nas bordas.
-import { acaso, pega } from './texturas-tiro.js';
+import { acaso, pega } from './texturas-tiro.js?v=02a47350ad';
 
 export function frente(cv, quadro, { W, H, pe }) {
   const E = pe ? 3 : 5; // tamanho do pixel na tela

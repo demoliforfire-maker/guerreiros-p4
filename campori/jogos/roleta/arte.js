@@ -1,6 +1,6 @@
 // Artes paradas da Roleta e Foguete, pintadas uma vez: campo, roleta, foguete de garrafa PET, lançador, bomba e alvo.
-import * as P from '../../comum/pintura.js';
-import { CLASSES } from '../../comum/classes.js';
+import * as P from '../../comum/pintura.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
 
 // campo do fim de tarde no tamanho pedido; hz = altura do horizonte em fração da tela
 export const campo = (w, h, hz) => P.pinta(() => {

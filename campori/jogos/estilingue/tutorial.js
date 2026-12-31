@@ -1,5 +1,5 @@
-import { entre, mistura, CHAO } from '../../comum/tutorial.js';
-import { CLASSES } from '../../comum/classes.js';
+import { entre, mistura, CHAO } from '../../comum/tutorial.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
 const ORDEM = [3, 0, 5, 1, 4, 2];
 function arma(d, bx, by, cor) {
   const el = (x, y) => { d.linha([[x, y], [bx, by]], '#3a1008', 7); d.linha([[x, y], [bx, by]], '#e0602f', 4); };

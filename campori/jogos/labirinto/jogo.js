@@ -1,12 +1,12 @@
 // Labirinto das Classes (P3): três participantes engatinham no escuro atrás das 6 esferas.
-import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, sprite } from '../../comum/palco.js';
-import { deCima, CLUBE, PELES } from '../../comum/personagem.js';
-import { pinta, peca, ret, bola, placa, escreve, semear, rnd, um, g as tinta } from '../../comum/pintura.js';
-import { CLASSES } from '../../comum/classes.js';
-import { som } from '../../comum/som.js';
-import { gera, COLS, LINS } from './mapa.js';
+import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, sprite } from '../../comum/palco.js?v=02a47350ad';
+import { deCima, CLUBE, PELES } from '../../comum/personagem.js?v=02a47350ad';
+import { pinta, peca, ret, bola, placa, escreve, semear, rnd, um, g as tinta } from '../../comum/pintura.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
+import { som } from '../../comum/som.js?v=02a47350ad';
+import { gera, COLS, LINS } from './mapa.js?v=02a47350ad';
 
 const C = 170, T = 32, R = 44, M = 208, LARG = COLS * C, ALT = LINS * C, VEL = 330, LIMITE = 300, ESC = 2.2;
 let J, estado = null, pal;

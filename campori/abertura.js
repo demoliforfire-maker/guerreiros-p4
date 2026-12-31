@@ -1,12 +1,12 @@
 // Abertura do jogo: a barra acende a fogueira enquanto tudo carrega, um toque liga o som e começa o filme de 5 segundos.
 // O filme passa toda vez que o site abre (pedido do usuário); quem não quer ver toca em Pular.
-import * as P from './comum/pintura.js';
-import { personagem, CLUBE } from './comum/personagem.js';
-import { diretor } from './comum/diretor.js';
-import { el, $, calmo, botaoSom } from './comum/moldura.js';
-import { telaCheia } from './comum/tela.js';
-import { som, liga, preparaSons } from './comum/som.js';
-import { APICE, carregaMusica, pulaMusica, tocaMusica } from './comum/musica.js';
+import * as P from './comum/pintura.js?v=02a47350ad';
+import { personagem, CLUBE } from './comum/personagem.js?v=02a47350ad';
+import { diretor } from './comum/diretor.js?v=02a47350ad';
+import { el, $, calmo, botaoSom } from './comum/moldura.js?v=02a47350ad';
+import { telaCheia } from './comum/tela.js?v=02a47350ad';
+import { som, liga, preparaSons } from './comum/som.js?v=02a47350ad';
+import { APICE, carregaMusica, pulaMusica, tocaMusica } from './comum/musica.js?v=02a47350ad';
 
 const raiz = $('abertura');
 const C = { azul: '#2f6fd0', verm: '#cf3b32', verde: '#2f9950', cinza: '#8d939c', vinho: '#8a1f3d', ouro: '#e9b41c' };

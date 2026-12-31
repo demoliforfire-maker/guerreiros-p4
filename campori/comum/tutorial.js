@@ -1,9 +1,9 @@
 // Mini tutorial da capa: cada passo é uma frase e uma cena animada de 320x200, em laço.
 // passo = { texto, pc?, dur?, fixo?, cena(d, u) }  u: 0 a 1 dentro do laço; fixo: momento mostrado a quem pediu menos movimento.
-import { boneco, anima, sprite } from './palco.js';
-import { personagem } from './personagem.js';
-import { visual } from './conta.js';
-import { CLASSES } from './classes.js';
+import { boneco, anima, sprite } from './palco.js?v=02a47350ad';
+import { personagem } from './personagem.js?v=02a47350ad';
+import { visual } from './conta.js?v=02a47350ad';
+import { CLASSES } from './classes.js?v=02a47350ad';
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, pc = matchMedia('(hover: hover) and (pointer: fine)').matches;
 export const W = 320, H = 200, CHAO = 168;
 export const entre = (u, a, b) => { const x = Math.max(0, Math.min(1, (u - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -59,11 +59,6 @@ function ferramentas(g) {
     esfera(cor, x, y, r = 12) { bola(x, y, r + 1.5, TINTA); bola(x, y, r, cor); bola(x - r * .3, y - r * .35, r * .3, 'rgba(255,255,255,.75)'); },
     sim(x, y, k = 1) { bola(x, y, 13 * k, TINTA); bola(x, y, 11 * k, '#3fae5a'); linha([[x - 5 * k, y], [x - 1 * k, y + 5 * k], [x + 6 * k, y - 5 * k]], '#fff', 3.5 * k); },
     nao(x, y, k = 1) { bola(x, y, 13 * k, TINTA); bola(x, y, 11 * k, '#d8433a'); for (const s of [1, -1]) linha([[x - 5 * k, y - 5 * k * s], [x + 5 * k, y + 5 * k * s]], '#fff', 3.5 * k); },
-    // cartão de pergunta: a resposta certa é a primeira da lista
-    pergunta(q, ops, u, certa = .5) {
-      caixa(34, 14, 252, 172, PAPEL); texto(q, 160, 36, 18, TINTA, false);
-      ops.forEach((o, i) => { const on = !i && u > certa; caixa(50, 56 + i * 42, 220, 34, on ? '#a9e59a' : '#fffaf0'); texto(o, 160, 74 + i * 42, 17, TINTA, false); if (on) this.sim(250, 73, .8); });
-    },
     sprite, visual,
   };
 }

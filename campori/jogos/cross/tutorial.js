@@ -1,5 +1,5 @@
-import { entre, mistura, CHAO } from '../../comum/tutorial.js';
-import { CLUBE } from '../../comum/personagem.js';
+import { entre, mistura, CHAO } from '../../comum/tutorial.js?v=02a47350ad';
+import { CLUBE } from '../../comum/personagem.js?v=02a47350ad';
 const X = 104, PISTA = CHAO - 26;
 const chao = (d, u) => { d.fundo('#a9713f'); d.g.fillStyle = '#a9713f'; d.g.fillRect(0, PISTA, 320, 60); d.g.fillStyle = '#7f5230'; for (let i = 0; i < 9; i++) d.g.fillRect(((i * 47 - u * 520) % 420 + 420) % 420 - 40, PISTA + 8 + i % 3 * 6, 14, 3); };
 export const tutorial = [

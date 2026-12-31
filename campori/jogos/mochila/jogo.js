@@ -1,12 +1,12 @@
 // Arrumando a mochila (prova 6): arrastar (ou tocar, ou teclado) os itens para as partes da mochila.
-import { jogo, calmo, meuVisual } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
-import { personagem, CLUBE } from '../../comum/personagem.js';
-import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, linha, luz, W, H } from '../../comum/pintura.js';
-import { sorteia } from '../../comum/perguntas.js';
-import { som, preparaSons } from '../../comum/som.js';
-import { ICONES } from './icones.js';
+import { jogo, calmo, meuVisual } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js?v=02a47350ad';
+import { personagem, CLUBE } from '../../comum/personagem.js?v=02a47350ad';
+import { pinta, peca, cenario, acabamento, lampiao, placa, escreve, mede, ret, poli, linha, luz, W, H } from '../../comum/pintura.js?v=02a47350ad';
+import { sorteia } from '../../comum/sorteia.js?v=02a47350ad';
+import { som, preparaSons } from '../../comum/som.js?v=02a47350ad';
+import { ICONES } from './icones.js?v=02a47350ad';
 preparaSons('bate');
 
 // z: onde vale guardar. por: a explicação quando erra o lugar que o caderno manda.

@@ -1,16 +1,16 @@
-// Roleta das classes e Foguete: 6 giros com pergunta e 2 lançamentos do foguete de garrafa PET no kit de cordas.
-import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js';
-import { tutorial } from './tutorial.js';
-import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js';
-import { personagem, CLUBE } from '../../comum/personagem.js';
-import { BANCO, sorteia } from '../../comum/perguntas.js';
-import { CLASSES } from '../../comum/classes.js';
-import { som, preparaSons } from '../../comum/som.js';
-import { campo, roda, foguete, lancador, bomba, alvo } from './arte.js';
+// Roleta e Foguete: a roleta sorteia a classe, e ela lança o foguete de garrafa PET no kit de cordas. São 5 vezes, até 20 pontos cada.
+import { jogo, el, calmo, meuVisual } from '../../comum/moldura.js?v=02a47350ad';
+import { tutorial } from './tutorial.js?v=02a47350ad';
+import { criaPalco, sprite, anima, boneco } from '../../comum/palco.js?v=02a47350ad';
+import { personagem, CLUBE } from '../../comum/personagem.js?v=02a47350ad';
+import { sorteia } from '../../comum/sorteia.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
+import { som, preparaSons } from '../../comum/som.js?v=02a47350ad';
+import { campo, roda, foguete, lancador, bomba, alvo } from './arte.js?v=02a47350ad';
 preparaSons('foguete', 'bate', 'torcida');
 
 const G = 900, BICO = 110; // gravidade (px/s²) e altura de onde a garrafa sai
-const PASSO = Math.PI / 3, VOLTA = Math.PI * 2;
+const LANCES = 5, PASSO = Math.PI / 3, VOLTA = Math.PI * 2;
 
 // posição do foguete t segundos depois do lançamento (x para a frente, y para cima)
 export function voo(pressao, graus, vento, t) {
@@ -21,7 +21,7 @@ export const duracao = (pressao, graus) => { const vy = (500 + 8.5 * pressao) * 
 export const onde = (pressao, graus, vento) => voo(pressao, graus, vento, duracao(pressao, graus)).x;
 export const pontosDe = d => d <= 45 ? 20 : d <= 100 ? 15 : d <= 180 ? 10 : d <= 300 ? 5 : 0;
 
-const est = window.__roleta = { fase: 'capa', classe: '', certa: '', acertos: 0, pontos: 0, pressao: 0, angulo: 45, alvo: 1000, vento: 0, lancamento: 0, caiu: null, ganhou: [], rapido: false, onde };
+const est = window.__roleta = { fase: 'capa', classe: '', acertos: 0, pontos: 0, pressao: 0, angulo: 45, alvo: 1000, vento: 0, lancamento: 0, caiu: null, ganhou: [], rapido: false, onde };
 let J = null, feitas = [], ang = 0, giro = null, arrasto = null, ui = null, palco = null, tempo = 0, bombeando = false, bombada = 0, voando = null, gotas = [], cam = null, palheta = 0, espera = null, rodaCv = roda([]), fundoCv = null;
 const arte = {};
 
@@ -36,19 +36,13 @@ function gira(forca = 8, sentido = 1) {
   giro = { de: ang, por: sentido * (resto + VOLTA * voltas), t: 0, dur: est.rapido ? .05 : calmo ? .8 : 2.2 + voltas * .35, fatia: fatia(ang) };
   ui?.querySelector('.girar')?.remove(); som.clique();
 }
-async function pergunta() {
-  est.fase = 'pergunta';
-  const c = CLASSES.find(k => k.id === est.classe), q = sorteia(BANCO[c.id])[0], partida = J.partida;
-  est.certa = q.c; feitas.push(c.id);
-  const certo = await J.pergunta(q, `Classe ${c.nome}`);
-  if (partida !== J.partida) return;
-  if (certo) { est.acertos++; est.pontos += 10; }
-  rodaCv = roda(feitas); placar();
-  if (feitas.length < 6) { est.fase = 'gira'; botaoGirar(); } else comecaFoguete();
+// a roleta sorteia a classe que lança: é a cor da camisa de quem bombeia
+function sorteou() {
+  const c = CLASSES.find(k => k.id === est.classe); feitas.push(c.id); rodaCv = roda(feitas);
+  est.fase = 'sorteou'; som.certo(); J.avisa(`${c.nome} vai lançar!`, 1300, 'bom'); espera = est.rapido ? .1 : 1.3;
 }
 function placar() {
-  if (est.lancamento) J.placar({ Foguete: `${est.lancamento}/2`, Pontos: est.pontos });
-  else J.placar({ Giro: `${Math.min(6, feitas.length + 1)}/6`, Pontos: est.pontos });
+  J.placar({ Lançamento: `${Math.min(LANCES, est.ganhou.length + 1)}/${LANCES}`, Pontos: est.pontos });
 }
 const tira = () => { ui?.remove(); ui = null; bombeando = false; };
 function botaoGirar() {
@@ -58,13 +52,8 @@ function botaoGirar() {
 }
 
 // ---- foguete ----
-function comecaFoguete() {
-  est.lancamento = 0; J.avisa('Agora o foguete! Caia no kit de cordas.', 2200);
-  document.getElementById('hud').replaceChildren();
-  novoLancamento();
-}
 function novoLancamento() {
-  est.lancamento++; est.fase = 'mira'; est.pressao = 0; est.caiu = null; voando = null; gotas = []; espera = null;
+  est.lancamento++; est.acertos = LANCES + 1 - est.lancamento; est.fase = 'mira'; // a linha de mira encurta a cada lançamento est.pressao = 0; est.caiu = null; voando = null; gotas = []; espera = null;
   // em tela em pé o alvo fica mais perto, para tudo aparecer maior
   est.alvo = innerHeight > innerWidth ? 550 + Math.round(Math.random() * 8) * 25 : 800 + Math.round(Math.random() * 10) * 25;
   est.vento = (Math.random() < .5 ? -1 : 1) * (20 + Math.round(Math.random() * 5) * 20);
@@ -106,12 +95,12 @@ function pousa() {
 }
 function segue() {
   espera = null;
-  if (est.lancamento < 2) return novoLancamento();
+  if (est.fase === 'sorteou') return novoLancamento();
+  if (est.lancamento < LANCES) { est.fase = 'gira'; cam = null; return botaoGirar(); }
   est.fase = 'fim'; tira();
-  const lanc = est.ganhou.reduce((a, b) => a + b, 0);
   J.fim(est.pontos, { titulo: est.pontos >= 80 ? 'Missão cumprida!' : est.pontos >= 50 ? 'Muito bem!' : 'Continue treinando!',
-    linhas: [['Perguntas certas', `${est.acertos} de 6`], ['1º lançamento', `${est.ganhou[0]} de 20`], ['2º lançamento', `${est.ganhou[1]} de 20`], ['Lançamentos', `${lanc} de 40`]],
-    dica: 'Revise o que cada classe estuda, o Voto, a Lei, o Alvo e o Lema.' });
+    linhas: [...est.ganhou.map((g, i) => [`${i + 1}º lançamento`, `${g} de 20`])],
+    dica: 'Olhe o vento: ele empurra o foguete para o lado da seta.' });
 }
 
 // ---- entrada ----
@@ -137,7 +126,7 @@ function solta(p) {
   if (a && !a.foguete && a.andou > .25) gira(Math.min(16, Math.max(6, Math.abs(a.w))), Math.sign(a.w) || 1);
 }
 addEventListener('keydown', e => {
-  if (!J?.jogando || est.fase === 'pergunta') return;
+  if (!J?.jogando) return;
   const k = e.key;
   if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) {
     if (e.target.tagName === 'INPUT' && k.startsWith('Arrow')) return;
@@ -174,7 +163,7 @@ function plateia(g, x0, y0, esc, festa) {
 
 function desenhaRoleta(g, v) {
   const deitado = v.w > v.h;
-  // em pé: roda em cima, plateia embaixo dela, pergunta no rodapé; deitado: tudo à esquerda da pergunta
+  // em pé: roda em cima, plateia embaixo dela; deitado: lado a lado
   const k = deitado ? Math.min(1.2, v.h * .54 / 464) : Math.min(1.4, v.w * .66 / 480);
   const cx = deitado ? v.x + v.w * .22 : v.x + v.w / 2, cy = deitado ? v.y + v.h * .42 : v.y + v.h * .105 + 250 * k;
   centro = { x: cx, y: cy, r: 232 * k };
@@ -187,9 +176,7 @@ function desenhaRoleta(g, v) {
   const esc = deitado ? 2 : 2.2, larg = 394 * esc / 2;
   const px = deitado ? Math.min(cx + 270 * k, v.x + v.w * .47 - larg - 40) : cx - 190 * esc / 2;
   const py = deitado ? v.y + v.h - 40 : cy + 285 * k + 112 * esc * .82;
-  // em pé a pergunta sobe do rodapé: a plateia fica sempre acima dela
-  const caixa = !deitado && document.getElementById('pergunta');
-  plateia(g, Math.max(v.x + 60, px), Math.min(py, v.y + v.h - 20, caixa ? v.y + caixa.getBoundingClientRect().top / v.k - 24 : Infinity), esc, false);
+  plateia(g, Math.max(v.x + 60, px), Math.min(py, v.y + v.h - 20), esc, false);
 }
 
 // câmera do campo: parada, mostrando lançador, plateia e alvo; só afasta se o foguete for passar da tela
@@ -227,12 +214,12 @@ function desenhaFoguete(g, v, dt) {
   const aperto = bombada > 0 ? Math.sin((.5 - bombada) * VOLTA) : 0;
   g.strokeStyle = '#2a1a30'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(-90, -14); g.bezierCurveTo(-60, 16, -30, 14, -16, -70); g.stroke();
   g.drawImage(arte.bombas[Math.max(0, Math.min(3, Math.round(aperto * 3)))], -130, -168);
-  const eu = meuVisual(), fase = bombada > 0 ? (.75 + 1 - bombada * 2) % 1 : .75;
-  const s = est.fase === 'pousou' && est.ganhou.at(-1) >= 15 ? anima('eu-festa', 8, tempo * 1.4, u => personagem(eu, 'festa', { t: u }))
-    : est.fase === 'mira' ? anima('eu-bomba', 10, fase, u => personagem(eu, 'bombear', { t: u })) : sprite('eu-frente', () => personagem(eu, 'frente'));
+  const eu = { ...meuVisual(), classe: CLASSES.find(k => k.id === est.classe)?.cor }, fase = bombada > 0 ? (.75 + 1 - bombada * 2) % 1 : .75;
+  const s = est.fase === 'pousou' && est.ganhou.at(-1) >= 15 ? anima('eu-festa' + est.classe, 8, tempo * 1.4, u => personagem(eu, 'festa', { t: u }))
+    : est.fase === 'mira' ? anima('eu-bomba' + est.classe, 10, fase, u => personagem(eu, 'bombear', { t: u })) : sprite('eu-frente' + est.classe, () => personagem(eu, 'frente'));
   boneco(g, s, -185, 2, { esc });
   g.drawImage(arte.lancador, -110, -163);
-  // linha de previsão: cresce a cada acerto
+  // linha de previsão
   if (est.fase === 'mira' && est.pressao >= 10) {
     const T = duracao(est.pressao, est.angulo) * (.14 + .12 * est.acertos);
     for (let t = .08; t <= T; t += .075) { const q = voo(est.pressao, est.angulo, est.vento, t); g.fillStyle = '#2a1430'; g.fillRect(q.x - 8, -q.y - 8, 16, 16); g.fillStyle = '#fff6d0'; g.fillRect(q.x - 5, -q.y - 5, 10, 10); }
@@ -252,7 +239,7 @@ function desenhaFoguete(g, v, dt) {
 }
 
 function desenha(g, v, dt) {
-  const fw = Math.round(v.w / 4) * 4, fh = Math.round(v.h / 4) * 4, foguetes = est.lancamento > 0 && J?.jogando;
+  const fw = Math.round(v.w / 4) * 4, fh = Math.round(v.h / 4) * 4, foguetes = ['mira', 'voo', 'pousou'].includes(est.fase) && J?.jogando;
   const hz = v.w > v.h ? (foguetes ? .6 : .48) : foguetes ? .52 : .36, chave = `${fw}x${fh}:${hz}`;
   if (arte.chave !== chave) { arte.chave = chave; fundoCv = campo(fw, fh, hz); cam = null; }
   g.imageSmoothingEnabled = false;
@@ -272,7 +259,7 @@ function passo(dt) {
     ang = giro.de + giro.por * (1 - (1 - u) ** 3);
     giro.fatia = fatia(ang);
     if (giro.fatia !== antes) { som.clique(); palheta = -.35 * Math.sign(giro.por); }
-    if (u >= 1) { giro = null; pergunta(); }
+    if (u >= 1) { giro = null; sorteou(); }
   }
   if (bombada > 0) bombada = Math.max(0, bombada - dt * 2);
   if (bombeando && est.fase === 'mira') { est.pressao = Math.min(100, est.pressao + 28 * dt); if (bombada <= 0) { bombada = .5; som.clique(); } medidores(); }
@@ -289,7 +276,7 @@ function passo(dt) {
 
 function comeca(j) {
   J = j; J.partida = (J.partida || 0) + 1; tira();
-  Object.assign(est, { fase: 'gira', classe: '', certa: '', acertos: 0, pontos: 0, pressao: 0, angulo: 45, lancamento: 0, caiu: null, ganhou: [], alvo: 1000, vento: 0 });
+  Object.assign(est, { fase: 'gira', classe: '', acertos: 0, pontos: 0, pressao: 0, angulo: 45, lancamento: 0, caiu: null, ganhou: [], alvo: 1000, vento: 0 });
   feitas = []; giro = null; arrasto = null; voando = null; gotas = []; espera = null; cam = null; rodaCv = roda(feitas);
   botaoGirar();
 }

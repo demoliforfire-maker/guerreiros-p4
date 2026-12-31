@@ -1,6 +1,6 @@
-import { entre, mistura } from '../../comum/tutorial.js';
-import { pinta, peca } from '../../comum/pintura.js';
-import { ICONES } from './icones.js';
+import { entre, mistura } from '../../comum/tutorial.js?v=02a47350ad';
+import { pinta, peca } from '../../comum/pintura.js?v=02a47350ad';
+import { ICONES } from './icones.js?v=02a47350ad';
 const icone = (d, id, x, y, esc = 1) => { const s = d.sprite('i:' + id, () => pinta(() => peca(q => ICONES[id](q, 21, 19), { s: 1 }), 42, 38)); d.g.drawImage(s, x - 21 * esc, y - 19 * esc, 42 * esc, 38 * esc); };
 function bolsa(d, x, giro = 0, acende = -1) {
   const g = d.g; g.save(); g.translate(x, 184); g.rotate(giro); d.caixa(-62, -168, 124, 168, '#4f7a3a'); d.caixa(-54, -158, 108, 150, '#c9b07a');

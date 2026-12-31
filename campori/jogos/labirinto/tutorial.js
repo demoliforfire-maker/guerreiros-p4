@@ -1,6 +1,6 @@
-import { entre, mistura } from '../../comum/tutorial.js';
-import { deCima, CLUBE } from '../../comum/personagem.js';
-import { CLASSES } from '../../comum/classes.js';
+import { entre, mistura } from '../../comum/tutorial.js?v=02a47350ad';
+import { deCima, CLUBE } from '../../comum/personagem.js?v=02a47350ad';
+import { CLASSES } from '../../comum/classes.js?v=02a47350ad';
 const cor = id => CLASSES.find(c => c.id === id).cor;
 function chao(d, muros) { d.noite('#7a4a2a'); for (const [x, y, w, h] of muros) { d.caixa(x, y + 4, w, h, '#4a2a18'); d.caixa(x, y, w, h, '#e2b24e'); } }
 function gente(d, x, y, giro, t, quem, ativo) {

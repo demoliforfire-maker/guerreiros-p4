@@ -1,5 +1,5 @@
-import { entre, mistura } from '../../comum/tutorial.js';
-import { CLUBE } from '../../comum/personagem.js';
+import { entre, mistura } from '../../comum/tutorial.js?v=02a47350ad';
+import { CLUBE } from '../../comum/personagem.js?v=02a47350ad';
 function parede(d) {
   d.noite('#6d4a80'); const g = d.g; g.fillStyle = '#8a5a34'; g.fillRect(36, 0, 248, 200); g.fillStyle = '#74482a'; for (let y = 14; y < 200; y += 24) g.fillRect(36, y, 248, 2); d.linha([[36, 0], [36, 200]], '#d9a860', 7); d.linha([[284, 0], [284, 200]], '#d9a860', 7);
 }
@@ -23,7 +23,7 @@ export const tutorial = [
     parede(d); const k = entre(u, .55, .72); apoio(d, 176, 62, 'bom', u); sobe(d, mistura(150, 160, k), mistura(206, 136, k), mistura(.75, .25, k));
     if (u < .56) { d.anel(176, 62, mistura(52, 19, u / .5), u > .4 ? '#fff' : 'rgba(255,246,208,.75)', u > .4 ? 5 : 3); d.ponteiro(192, 72, u > .48); } else d.texto('No ritmo!', 176, 28, 24, '#a9e59a');
   } },
-  { texto: 'Cada um que chega ao topo responde uma pergunta para ganhar tempo. Meta: 5 dos 7 no topo em 4 minutos!', cena(d, u) {
+  { texto: 'Cada um que chega ao topo ganha mais 8 segundos. Meta: 5 dos 7 no topo em 4 minutos!', cena(d, u) {
     d.fundo('#8a5a34'); const n = Math.min(5, 1 + (u * 7 | 0)), gente = [null, CLUBE.franja, CLUBE.cachos, CLUBE.ondulado, CLUBE.liso], cor = ['', '#cf3b32', '#2f9950', '#8d939c', '#8a2444'];
     for (let i = 0; i < n; i++) d.quem('festa', 40 + i * 60, 172, { t: u * 4 + i * .2, esc: .9, quem: gente[i] && { ...gente[i], classe: cor[i] } });
     d.texto(`${n} de 7`, 160, 26, 26, '#ffd34d'); if (n === 5) d.sim(222, 25); 

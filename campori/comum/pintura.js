@@ -1,5 +1,5 @@
 // Pintura dos cenários: camadas em pixel art, fim de tarde e peças prontas (barraca, pinheiro, lampião, bambu…).
-import { CLASSES } from './classes.js';
+import { CLASSES } from './classes.js?v=02a47350ad';
 
 export let W = 1600, H = 900; export const S = 4;            // 1 pixel de arte = 4 px de tela
 export const MARINHO = '#1d2a5c';

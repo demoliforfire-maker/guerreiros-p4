@@ -1,5 +1,5 @@
 // Ícones em pixel art (centro a,b; cerca de 32x30), vindos do storyboard (cenas-c.js, c8).
-import { ret, poli, bola, linha } from '../../comum/pintura.js';
+import { ret, poli, bola, linha } from '../../comum/pintura.js?v=02a47350ad';
 export const ICONES = {
   saco: (x, a, b) => { ret(x, '#2f8a78', a - 16, b - 8, 32, 18); bola(x, '#2f8a78', a - 16, b + 1, 5, 9); bola(x, '#54b8a0', a + 16, b + 1, 6, 9); bola(x, '#1f5a50', a + 16, b + 1, 3, 5); for (const k of [-7, 5]) ret(x, '#f2b51d', a + k, b - 9, 3, 20); },
   roupas: (x, a, b) => { poli(x, '#cf3b32', [[a - 7, b - 11], [a + 7, b - 11], [a + 16, b - 3], [a + 11, b + 2], [a + 8, b], [a + 8, b + 12], [a - 8, b + 12], [a - 8, b], [a - 11, b + 2], [a - 16, b - 3]]); linha(x, '#f4d89a', [[a - 4, b - 11], [a, b - 7], [a + 4, b - 11]], 2); },
